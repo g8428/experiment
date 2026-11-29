@@ -16,7 +16,7 @@ Actions 결과물이 바뀌지 않았다 — HANDOVER.md 참고).
 (워크플로가 research/만 커밋하므로, 자동 발행은 이 사본을 받아 publish_wordpress.py가 처리한다).
 
 글감이 사소하면 블로그 에이전트가 첫 줄에 `SKIP: <사유>`만 출력한다(규칙은 content-blog-writer.md).
-그러면 블로그·인스타 파일을 만들지 않고(인스타 호출도 생략) content/YYYY-MM-DD-skip.txt에 사유를 남긴다.
+그러면 블로그 파일을 만들지 않고(인스타는 AI 뉴스 입력이라 별개로 계속) content/YYYY-MM-DD-skip.txt에 사유를 남긴다.
 slack_notify.py가 이 파일을 보고 "이번 주는 글감 없음(사유)"를 보낸다. 판단은 기존 블로그 호출 안에서 한다(추가 호출 없음).
 의존성: anthropic (dry-run은 불필요)
 트레이싱(선택): LANGFUSE_* 환경변수가 있으면 Langfuse로 전송 (shared/utils/langfuse_tracing.py 참고)
@@ -40,6 +40,8 @@ except ImportError:
 
 ROOT = Path(__file__).parent.parent.parent
 sys.path.insert(0, str(ROOT / "shared" / "utils"))
+sys.path.insert(0, str(Path(__file__).parent))
+from cards import schema  # noqa: E402  (인스타 카드 JSON 검증)
 from langfuse_tracing import TRACING_ENABLED, flush, get_client, observe, propagate_attributes, setup_tracing  # noqa: E402
 
 KST = timezone(timedelta(hours=9))
@@ -119,18 +121,13 @@ def load_inputs(research_arg: str | None, top_path: Path = TOP_PATH) -> tuple[di
     return top, path
 
 
-def build_user_prompt(kind: str, top: dict, research: str, today: str, research_path: Path,
-                      blog: str | None = None) -> str:
+def build_user_prompt(kind: str, top: dict, research: str, today: str, research_path: Path) -> str:
     cands = json.dumps(top.get("top", [])[:CANDIDATES], ensure_ascii=False, indent=2)
     task = ("블로그 소개글 1편을 써라. 프론트매터의 date는 " + today
             + f", source_report는 {research_path.relative_to(ROOT) if research_path.is_relative_to(ROOT) else research_path}."
             + " 후보에 \"major\": true(대형 발표: 새 제품·새 모델 출시)가 있으면 그중 하나를 고른다."
             + " 본문은 700~1,100자로 짧게 쓴다."
             + " 후보가 모두 사소하거나 일반인에게 '그래서 뭐?'인 소식이면 글을 쓰지 말고 첫 줄에 `SKIP: <사유 한 줄>`만 출력한다.")
-    if kind == "instagram":
-        task = "카드뉴스 1개를 써라. 아래 '같은 소식의 블로그 초안'과 같은 소식을 다루고, 예시·수치·비유는 블로그와 똑같이 쓴다."
-        if blog:
-            task += f"\n\n# 같은 소식의 블로그 초안 (이 글의 예시·수치를 그대로 쓴다. 여기 없는 수치를 새로 만들지 않는다)\n{blog}"
     return f"""{task}
 
 {FACT_RULE}
@@ -140,6 +137,31 @@ def build_user_prompt(kind: str, top: dict, research: str, today: str, research_
 
 # 모니터 리포트 ({research_path.name})
 {research}"""
+
+
+def latest_news_file() -> Path | None:
+    files = sorted(RESEARCH_DIR.glob("ai-news-*.md"), reverse=True)
+    return files[0] if files else None
+
+
+def instagram_input(research: str, research_path: Path) -> tuple[str, str]:
+    news = latest_news_file()
+    if news:
+        print(f"인스타 입력(AI 뉴스): {news}")
+        return news.read_text(encoding="utf-8"), news.name
+    print("ai-news 파일 없음 -> Claude Code 리서치로 대체")
+    return research, research_path.name
+
+
+def build_instagram_prompt(source: str, name: str) -> str:
+    """인스타 카드는 AI 뉴스 전반(news_collect.py)이 주제다. 블로그(Claude Code 트렌드)와 소식이 달라도 된다."""
+    return f"""아래 '{name}'에서 그 주 가장 화제성 있는 소식 1개(또는 한 이야기로 묶이는 2개)를 골라 카드뉴스 원고를 써라.
+공식 발표(출처에 "공식 발표"가 붙은 항목)를 우선 근거로 삼고, 언론 기사는 보조로만 쓴다.
+파일에 있는 내용만 사실로 쓰고, source_url은 파일에 있는 링크만 쓴다.
+지금은 API 호출이라 파일을 저장할 수 없다. **JSON 객체 하나만** 출력한다(코드펜스·설명 없이).
+
+# {name}
+{source}"""
 
 
 class ResponseError(RuntimeError):
@@ -195,9 +217,31 @@ def generate_blog_post(client, system: str, user: str) -> str:
     return complete(client, "blog", system, user)
 
 
+def parse_json_text(text: str):
+    """모델 응답에서 JSON 객체를 꺼낸다(코드펜스·앞뒤 잡설 허용)."""
+    text = text.strip()
+    if text.startswith("```"):
+        text = text.split("\n", 1)[1] if "\n" in text else text
+        text = text.rsplit("```", 1)[0]
+    start, end = text.find("{"), text.rfind("}")
+    if start < 0 or end <= start:
+        raise ValueError("JSON 객체를 찾지 못함")
+    return json.loads(text[start : end + 1])
+
+
 @observe(name="generate-instagram-post", capture_input=False)
-def generate_instagram_post(client, system: str, user: str) -> str:
-    return complete(client, "instagram", system, user)
+def generate_instagram_post(client, system: str, user: str) -> dict:
+    """카드 JSON 스펙(검증 완료)을 반환. 파싱/검증 실패 시 1회 재시도 후 RuntimeError."""
+    last_err = ""
+    for attempt in (1, 2):
+        text = complete(client, "instagram", system, user)
+        try:
+            return schema.validate(parse_json_text(text))
+        except (ValueError, schema.SpecError) as e:  # JSONDecodeError도 ValueError
+            last_err = str(e)
+            print(f"인스타 JSON 오류(시도 {attempt}/2): {last_err}")
+            user += f"\n\n(앞선 출력은 JSON이 올바르지 않았다: {last_err}. 스키마에 맞게 JSON 하나만 다시 출력해라.)"
+    raise RuntimeError(f"인스타 카드 JSON 생성 실패(2회 시도): {last_err}")
 
 
 def slugify(text: str) -> str:
@@ -222,18 +266,20 @@ def run(top: dict, research_path: Path, today: str) -> dict:
     client = anthropic.Anthropic()  # ANTHROPIC_API_KEY env var 자동 사용
     result = {}
 
-    print("블로그 소개글 생성 중...")
-    blog = generate_blog_post(client, agent_prompt("content-blog-writer"),
-                              build_user_prompt("blog", top, research, today, research_path))
-    reason = skip_reason(blog)
+    if top.get("top"):
+        print("블로그 소개글 생성 중...")
+        blog = generate_blog_post(client, agent_prompt("content-blog-writer"),
+                                  build_user_prompt("blog", top, research, today, research_path))
+        reason = skip_reason(blog)
+    else:
+        blog = ""
+        reason = "글감급 후보 없음(규칙 기반 선별)" + (f" — {top['release_summary']}" if top.get("release_summary") else "")
     if reason is not None:
-        # 글감 가치 낮음 판단: 파일을 만들지 않고 인스타 호출도 건너뛴다 (같은 소식이라 결과가 같다 + 비용 절감)
+        # 글감 가치 낮음 판단: 블로그 파일을 만들지 않는다. 인스타는 AI 뉴스 전반이 주제라 블로그와 별개로 계속 만든다.
         write_skip(today, reason)
         result["skip"] = reason
-        return result
-    if not blog.lstrip().startswith("---"):
+    elif not blog.lstrip().startswith("---"):
         print("블로그: 프론트매터 없는 응답 — 저장하지 않음\n" + blog[:300])
-        blog_for_insta = None
     else:
         slug = front_value(blog, "slug") or slugify(front_value(blog, "title") or "claude-code-news")
         BLOG_DIR.mkdir(parents=True, exist_ok=True)
@@ -247,17 +293,14 @@ def run(top: dict, research_path: Path, today: str) -> dict:
         publish_path.write_text(blog, encoding="utf-8")
         print(f"발행용 사본: {publish_path.relative_to(ROOT)}")
         result["blog_publish_copy"] = str(publish_path.relative_to(ROOT))
-        blog_for_insta = blog
-
     print("인스타그램 카드뉴스 생성 중...")
-    insta = generate_instagram_post(client, agent_prompt("content-instagram-writer"),
-                                    build_user_prompt("instagram", top, research, today, research_path, blog_for_insta))
-    if skip_reason(insta) is not None:
-        print(f"인스타: SKIP 응답 — 저장하지 않음 ({skip_reason(insta)})")
-        return result
+    ig_source, ig_name = instagram_input(research, research_path)
+    spec = generate_instagram_post(client, agent_prompt("content-instagram-writer"),
+                                   build_instagram_prompt(ig_source, ig_name))
     INSTAGRAM_DIR.mkdir(parents=True, exist_ok=True)
-    ig_path = INSTAGRAM_DIR / f"{today}-instagram.md"
-    ig_path.write_text(insta, encoding="utf-8")
+    (INSTAGRAM_DIR / f"{today}-instagram.json").write_text(json.dumps(spec, ensure_ascii=False, indent=2), encoding="utf-8")
+    ig_path = INSTAGRAM_DIR / f"{today}-instagram.md"  # Slack 스레드용 (JSON에서 생성)
+    ig_path.write_text(schema.to_markdown(spec), encoding="utf-8")
     print(f"인스타 저장: {ig_path}")
     result["instagram"] = str(ig_path.relative_to(ROOT))
     return result
@@ -276,13 +319,11 @@ def main(argv: list[str] | None = None) -> int:
     print(f"리서치 파일: {research_path} / 후보 {len(top.get('top', []))}개")
 
     if not top.get("top"):
+        # 블로그 글감은 없지만 인스타(AI 뉴스 카드)는 별개 입력이라 계속 진행한다
         reason = "글감급 후보 없음(규칙 기반 선별)" + (f" — {top['release_summary']}" if top.get("release_summary") else "")
-        print("이번 주는 글감급 소식이 없어 컨텐츠 생성을 건너뜁니다 (latest-top.json의 top이 비어 있음).")
-        if not args.dry_run:
-            write_skip(today, reason)
-        else:
+        print("이번 주는 블로그 글감급 소식이 없어 블로그 생성을 건너뜁니다 (latest-top.json의 top이 비어 있음).")
+        if args.dry_run:
             print(f"(dry-run) 저장 안 함 — Slack 보고 예정 문구: 이번 주는 글감 없음({reason})")
-        return 0
 
     if args.dry_run:
         research = research_path.read_text(encoding="utf-8")
@@ -294,12 +335,13 @@ def main(argv: list[str] | None = None) -> int:
             fake = args.fake_blog.read_text(encoding="utf-8")
             reason = skip_reason(fake)
             if reason is not None:
-                print(f"\n=== 가짜 블로그 응답: SKIP 감지 → 블로그·인스타 파일 미생성, 인스타 호출 생략 ===\n"
+                print(f"\n=== 가짜 블로그 응답: SKIP 감지 → 블로그 파일 미생성 (인스타는 별도 입력이라 계속) ===\n"
                       f"Slack 보고 예정 문구: 이번 주는 글감 없음({reason})")
-                return 0
-            insta_user = build_user_prompt("instagram", top, research, today, research_path, fake)
-            print(f"\n=== 가짜 블로그 응답: 정상 → 저장 예정 slug: {front_value(fake, 'slug')} ===")
-            print(f"\n=== instagram user ({len(insta_user):,}자, 블로그 초안 포함) ===\n{insta_user[:700]}…")
+            else:
+                print(f"\n=== 가짜 블로그 응답: 정상 → 저장 예정 slug: {front_value(fake, 'slug')} ===")
+        ig_source, ig_name = instagram_input(research, research_path)
+        insta_user = build_instagram_prompt(ig_source, ig_name)
+        print(f"\n=== instagram user ({len(insta_user):,}자, 입력 {ig_name}) ===\n{insta_user[:700]}…")
         print(f"\n=== instagram system ({len(agent_prompt('content-instagram-writer')):,}자) 로드 OK ===")
         return 0
 
