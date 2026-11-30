@@ -2,416 +2,90 @@
   "date": "2026-11-30",
   "baseline": false,
   "headline": [
-    "[문서·오피스/자동화/에이전트] AgriciDaniel/claude-seo — Universal SEO skill for Claude Code. 26 sub-skills + 19 sub-agents covering technical SEO…",
-    "[영상/디자인/에이전트] Vincentwei1021/video-shotcraft — AI video skill for Claude Code & Codex — cinematic, editable product promos with Remotion…",
-    "[영상/에이전트/연동(MCP)] nexu-io/openmotion — The open-source Claude Motion & CapCut alternative. Turn a reference video into editable …"
+    "[디자인/코딩] 🔥대형 발표 [OpenAI 뉴스] GPT-6 models demonstrate intrinsic protein-design capabilities — GPT-6 models design protein structures and sequences using reasoning and code. Lab tests …",
+    "[영상/에이전트] DozenTwelve/Papermorph — An AI skill that turns books into animated, narrated, interactive web experiences",
+    "[디자인/에이전트/코딩] google/elephant-goldfish-model — Open-source plugin for designing and reviewing software with agents"
   ],
   "release_summary": "",
   "min_value": 10,
-  "failures": [
-    {
-      "label": "Claude Code 릴리스",
-      "note": "HTTPError: 403 Client Error: Forbidden for url: https://api.github.com/repos/anthropics/claude-code/releases?per_page=15"
-    },
-    {
-      "label": "Claude Code CHANGELOG",
-      "note": "HTTPError: 403 Client Error: Forbidden for url: https://api.github.com/repos/anthropics/claude-code/contents/CHANGELOG.md"
-    },
-    {
-      "label": "Anthropic 공식 스킬",
-      "note": "HTTPError: 403 Client Error: Forbidden for url: https://api.github.com/repos/anthropics/skills/contents/skills"
-    },
-    {
-      "label": "Claude Code 내장 플러그인",
-      "note": "HTTPError: 403 Client Error: Forbidden for url: https://api.github.com/repos/anthropics/claude-code/contents/plugins"
-    },
-    {
-      "label": "공식 플러그인 마켓플레이스 (존재 확인 못 함)",
-      "note": "HTTPError: 403 Client Error: Forbidden for url: https://api.github.com/repos/anthropics/claude-plugins-official/contents/plugins"
-    },
-    {
-      "label": "OpenAI 뉴스",
-      "note": "ProxyError: HTTPSConnectionPool(host='openai.com', port=443): Max retries exceeded with url: /news/rss.xml (Caused by ProxyError('Unable to connect to proxy', OSError('Tunnel connection failed: 403 Forbidden (agent proxy: no rule or network setting allows this host)')))"
-    },
-    {
-      "label": "Google AI 블로그",
-      "note": "ProxyError: HTTPSConnectionPool(host='blog.google', port=443): Max retries exceeded with url: /technology/ai/rss/ (Caused by ProxyError('Unable to connect to proxy', OSError('Tunnel connection failed: 403 Forbidden (agent proxy: no rule or network setting allows this host)')))"
-    },
-    {
-      "label": "Google DeepMind 블로그",
-      "note": "ProxyError: HTTPSConnectionPool(host='deepmind.google', port=443): Max retries exceeded with url: /blog/rss.xml (Caused by ProxyError('Unable to connect to proxy', OSError('Tunnel connection failed: 403 Forbidden (agent proxy: no rule or network setting allows this host)')))"
-    },
-    {
-      "label": "Hacker News",
-      "note": "ProxyError: HTTPSConnectionPool(host='hn.algolia.com', port=443): Max retries exceeded with url: /api/v1/search_by_date?query=claude+code&tags=story&numericFilters=created_at_i%3E1795392391&hitsPerPage=100 (Caused by ProxyError('Unable to connect to proxy', OSError('Tunnel connection failed: 403 For"
-    }
-  ],
+  "failures": [],
   "watchlist_warnings": [
     "slides",
+    "pptx",
     "google workspace"
   ],
   "top": [
     {
-      "id": "gh:agricidaniel/claude-seo",
-      "title": "AgriciDaniel/claude-seo",
-      "url": "https://github.com/AgriciDaniel/claude-seo",
-      "summary": "Universal SEO skill for Claude Code. 26 sub-skills + 19 sub-agents covering technical SEO, E-E-A-T, schema, GEO/AEO, agent readiness (Lighthouse Agentic Browsing, WebMCP, llms.txt), backlinks, local SEO, e-commerce, international SEO, Google APIs, and PDF/Excel reporting. 9 optional extensions for live SEO data.",
-      "kind": "github",
+      "id": "feed:https://openai.com/index/gpt-6-models-demonstrate-intrinsic-protein-design-capabilities",
+      "title": "[OpenAI 뉴스] GPT-6 models demonstrate intrinsic protein-design capabilities",
+      "url": "https://openai.com/index/gpt-6-models-demonstrate-intrinsic-protein-design-capabilities",
+      "summary": "GPT-6 models design protein structures and sequences using reasoning and code. Lab tests found evidence of binding across five targets.",
+      "kind": "industry",
       "official": false,
       "categories": [
-        "문서·오피스",
-        "자동화",
-        "에이전트"
-      ],
-      "stars": 33312,
-      "star_delta_7d": 3522,
-      "mentions": 0,
-      "score": 96.0,
-      "importance": 42.0,
-      "reasons": [
-        "스타 +3,522/7일 +25",
-        "일반 사용자 영향(문서·오피스/자동화/에이전트) +12",
-        "재부상 +5"
-      ],
-      "value": 54.0,
-      "value_reasons": [
-        "업무에 새로 쓸 수 있는 일(영상·문서·슬라이드·엑셀·디자인) +10",
-        "자동화·새 연동 +8",
-        "스킬·플러그인·도구 출시 +8",
-        "스타 급증 +12",
-        "유명(스타 33,312) +6",
-        "감시 키워드(excel) +10"
-      ],
-      "needs_check": false,
-      "watch_hits": [
-        "excel"
-      ],
-      "published_at": null,
-      "versions": null,
-      "first_seen": "2026-10-26",
-      "sources": [
-        "watchlist"
-      ],
-      "resurfaced": true,
-      "major": false,
-      "kr_news": null,
-      "detail": null,
-      "points": null,
-      "comments": null,
-      "discussion_url": null
-    },
-    {
-      "id": "gh:vincentwei1021/video-shotcraft",
-      "title": "Vincentwei1021/video-shotcraft",
-      "url": "https://github.com/Vincentwei1021/video-shotcraft",
-      "summary": "AI video skill for Claude Code & Codex — cinematic, editable product promos with Remotion: 124 shot recipe cards, 150 motion previews, beat sync, sound design, Motion Workbench & JianYing (CapCut CN) export.",
-      "kind": "github",
-      "official": false,
-      "categories": [
-        "영상",
         "디자인",
-        "에이전트"
-      ],
-      "stars": 23523,
-      "star_delta_7d": 1361,
-      "mentions": 0,
-      "score": 88.5,
-      "importance": 42.5,
-      "reasons": [
-        "스타 +1,361/7일 +23",
-        "일반 사용자 영향(영상/디자인/에이전트) +15",
-        "재부상 +5"
-      ],
-      "value": 46.0,
-      "value_reasons": [
-        "업무에 새로 쓸 수 있는 일(영상·문서·슬라이드·엑셀·디자인) +10",
-        "스킬·플러그인·도구 출시 +8",
-        "스타 급증 +12",
-        "유명(스타 23,523) +6",
-        "감시 키워드(remotion, video, design) +10"
-      ],
-      "needs_check": false,
-      "watch_hits": [
-        "remotion",
-        "video",
-        "design"
-      ],
-      "published_at": null,
-      "versions": null,
-      "first_seen": "2026-10-14",
-      "sources": [
-        "github_search",
-        "watchlist"
-      ],
-      "resurfaced": true,
-      "major": false,
-      "kr_news": null,
-      "detail": null,
-      "points": null,
-      "comments": null,
-      "discussion_url": null
-    },
-    {
-      "id": "gh:nexu-io/openmotion",
-      "title": "nexu-io/openmotion",
-      "url": "https://github.com/nexu-io/openmotion",
-      "summary": "The open-source Claude Motion & CapCut alternative. Turn a reference video into editable motion graphics with your brand kit. Export MP4s for YouTube, YouTube Shorts, Instagram Reels, and TikTok. A full-stack agentic video studio with 300+ Motion.md guides and support for 22 agents, including Claude Code, Codex, DSH, and WorkBuddy.",
-      "kind": "github",
-      "official": false,
-      "categories": [
-        "영상",
-        "에이전트",
-        "연동(MCP)"
-      ],
-      "stars": 17564,
-      "star_delta_7d": 2073,
-      "mentions": 0,
-      "score": 84.8,
-      "importance": 38.8,
-      "reasons": [
-        "스타 +2,073/7일 +24",
-        "일반 사용자 영향(영상/에이전트/연동(MCP)) +15"
-      ],
-      "value": 46.0,
-      "value_reasons": [
-        "업무에 새로 쓸 수 있는 일(영상·문서·슬라이드·엑셀·디자인) +10",
-        "스킬·플러그인·도구 출시 +8",
-        "스타 급증 +12",
-        "유명(스타 17,564) +6",
-        "감시 키워드(video, motion graphics) +10"
-      ],
-      "needs_check": false,
-      "watch_hits": [
-        "video",
-        "motion graphics"
-      ],
-      "published_at": null,
-      "versions": null,
-      "first_seen": "2026-11-23",
-      "sources": [
-        "watchlist"
-      ],
-      "resurfaced": false,
-      "major": false,
-      "kr_news": null,
-      "detail": null,
-      "points": null,
-      "comments": null,
-      "discussion_url": null
-    },
-    {
-      "id": "gh:xinatian/mroffice",
-      "title": "XinaTian/MROffice",
-      "url": "https://github.com/XinaTian/MROffice",
-      "summary": "MR Office — the open-source editors of the AI office suite closest to Microsoft Office: documents, spreadsheets, presentations, PDF and code in the browser. Copilot in every editor edits real Word, Excel and PowerPoint files with you; an MCP server lets Claude, ChatGPT, Cursor and Codex create and edit them; embed it in your app with one line.",
-      "kind": "github",
-      "official": false,
-      "categories": [
-        "문서·오피스",
-        "자동화",
-        "에이전트",
-        "연동(MCP)"
-      ],
-      "stars": 5824,
-      "star_delta_7d": 3363,
-      "mentions": 0,
-      "score": 80.0,
-      "importance": 42.0,
-      "reasons": [
-        "스타 +3,363/7일 +25",
-        "일반 사용자 영향(문서·오피스/자동화/에이전트/연동(MCP)) +12",
-        "재부상 +5"
-      ],
-      "value": 38.0,
-      "value_reasons": [
-        "업무에 새로 쓸 수 있는 일(영상·문서·슬라이드·엑셀·디자인) +10",
-        "스타 급증 +12",
-        "유명(스타 5,824) +6",
-        "감시 키워드(pptx, excel) +10"
-      ],
-      "needs_check": false,
-      "watch_hits": [
-        "pptx",
-        "excel"
-      ],
-      "published_at": null,
-      "versions": null,
-      "first_seen": "2026-11-23",
-      "sources": [
-        "github_search",
-        "watchlist"
-      ],
-      "resurfaced": true,
-      "major": false,
-      "kr_news": null,
-      "detail": null,
-      "points": null,
-      "comments": null,
-      "discussion_url": null
-    },
-    {
-      "id": "gh:alchaincyf/huashu-motion",
-      "title": "alchaincyf/huashu-motion",
-      "url": "https://github.com/alchaincyf/huashu-motion",
-      "summary": "让你的agent一键直出商业级产品宣传片：会作曲，能指着画面改。Commercial-grade launch films by your coding agent — point at the frame to change it.",
-      "kind": "github",
-      "official": false,
-      "categories": [
-        "영상",
-        "에이전트",
         "코딩"
       ],
-      "stars": 3329,
-      "star_delta_7d": 293,
-      "mentions": 0,
-      "score": 74.7,
-      "importance": 37.7,
+      "stars": null,
+      "star_delta_7d": 0,
+      "mentions": 455,
+      "score": 76.7,
+      "importance": 34.7,
       "reasons": [
-        "스타 +293/7일 +18",
-        "일반 사용자 영향(영상/에이전트/코딩) +15",
+        "언급 455 +18",
+        "일반 사용자 영향(디자인/코딩) +12",
         "재부상 +5"
       ],
-      "value": 37.0,
+      "value": 42.0,
       "value_reasons": [
-        "업무에 새로 쓸 수 있는 일(영상·문서·슬라이드·엑셀·디자인) +10",
-        "새 기능 표현(할 수 있게 됨) +5",
-        "스킬·플러그인·도구 출시 +8",
-        "유명(스타 3,329) +6",
-        "감시 키워드(video) +8"
-      ],
-      "needs_check": false,
-      "watch_hits": [
-        "video"
-      ],
-      "published_at": null,
-      "versions": null,
-      "first_seen": "2026-10-26",
-      "sources": [
-        "github_search"
-      ],
-      "resurfaced": true,
-      "major": false,
-      "kr_news": null,
-      "detail": null,
-      "points": null,
-      "comments": null,
-      "discussion_url": null
-    },
-    {
-      "id": "gh:xikhar/papercraft",
-      "title": "xikhar/papercraft",
-      "url": "https://github.com/xikhar/papercraft",
-      "summary": "Agent skill to build games, interactive scenes, web pages and animations in a handcrafted pop-up papercraft style",
-      "kind": "github",
-      "official": false,
-      "categories": [
-        "영상",
-        "에이전트"
-      ],
-      "stars": 1726,
-      "star_delta_7d": 1344,
-      "mentions": 0,
-      "score": 72.5,
-      "importance": 42.5,
-      "reasons": [
-        "스타 +1,344/7일(추정) +22",
-        "일반 사용자 영향(영상/에이전트) +15",
-        "신규 +5"
-      ],
-      "value": 30.0,
-      "value_reasons": [
-        "업무에 새로 쓸 수 있는 일(영상·문서·슬라이드·엑셀·디자인) +10",
-        "스킬·플러그인·도구 출시 +8",
-        "스타 급증 +12"
-      ],
-      "needs_check": false,
-      "watch_hits": [],
-      "published_at": null,
-      "versions": null,
-      "first_seen": "2026-11-30",
-      "sources": [
-        "github_search"
-      ],
-      "resurfaced": false,
-      "major": false,
-      "kr_news": null,
-      "detail": null,
-      "points": null,
-      "comments": null,
-      "discussion_url": null
-    },
-    {
-      "id": "gh:heydamir/unslop",
-      "title": "heydamir/unslop",
-      "url": "https://github.com/heydamir/unslop",
-      "summary": "A Claude skill that turns vibecoded, AI-looking UI into a designed interface",
-      "kind": "github",
-      "official": false,
-      "categories": [
-        "디자인"
-      ],
-      "stars": 23568,
-      "star_delta_7d": 3131,
-      "mentions": 0,
-      "score": 72.0,
-      "importance": 42.0,
-      "reasons": [
-        "스타 +3,131/7일 +25",
-        "일반 사용자 영향(디자인) +12",
-        "재부상 +5"
-      ],
-      "value": 30.0,
-      "value_reasons": [
-        "스킬·플러그인·도구 출시 +8",
-        "스타 급증 +12",
-        "유명(스타 23,568) +6",
+        "대형 발표 +30",
+        "언급 많음 +8",
         "감시 키워드(design) +4"
       ],
       "needs_check": false,
       "watch_hits": [
         "design"
       ],
-      "published_at": null,
+      "published_at": "2026-11-24T13:00:00+00:00",
       "versions": null,
-      "first_seen": "2026-11-02",
+      "first_seen": "2026-11-27",
       "sources": [
-        "github_search"
+        "hackernews_major",
+        "openai_news"
       ],
       "resurfaced": true,
-      "major": false,
+      "major": true,
       "kr_news": null,
-      "detail": null,
-      "points": null,
-      "comments": null,
-      "discussion_url": null
+      "detail": "GPT-6 models design protein structures and sequences using reasoning and code. Lab tests found evidence of binding across five targets. / GPT-6 models demonstrate intrinsic protein-design capabilities | OpenAI OpenAI November 24, 2026 Science Publication GPT‑6 models demonstrate intrinsic protein-design capabilities Read the paper (opens in a new window) Share Key findings: Our GPT‑6 family of models can design new protein shapes and the sequence of their chemical building blocks using only reasoning and code, without calling specialized biology models to generate those designs. An internal research model matched or outperformed specialized models on many protein design tasks. Researchers could also guide designs by prompting the model on where a protein should attach and what shape it should take. In lab tests with Onava, proteins based on GPT‑6.2’s designs showed evidence of binding, or attachment, across five targets. Redesigned antibodies also retained binding. Specialized models helped supply sequences and select candidates for testing. The models’ written reasoning and code suggest they draw on math, physics, chemistry, and biological knowledge to reason about protein shapes and interactions with other molecules. In a preprint titled GPT‑6 as a Universal Foundation Model for Protein Biology: Beyond Specialized Models , we show that our GPT‑6 family of models has intrinsic capabilities for designing new proteins: the models can design new protein structures and sequence…",
+      "points": 358,
+      "comments": 97,
+      "discussion_url": "https://news.ycombinator.com/item?id=50634658"
     },
     {
-      "id": "gh:openfilm/openfilm",
-      "title": "openfilm/openfilm",
-      "url": "https://github.com/openfilm/openfilm",
-      "summary": "The open source AI video agent: turns any coding agent into a video agent, with editors to change anything it makes.",
+      "id": "gh:dozentwelve/papermorph",
+      "title": "DozenTwelve/Papermorph",
+      "url": "https://github.com/DozenTwelve/Papermorph",
+      "summary": "An AI skill that turns books into animated, narrated, interactive web experiences",
       "kind": "github",
       "official": false,
       "categories": [
         "영상",
-        "에이전트",
-        "코딩"
+        "에이전트"
       ],
-      "stars": 9819,
-      "star_delta_7d": 777,
+      "stars": 2441,
+      "star_delta_7d": 488,
       "mentions": 0,
-      "score": 70.8,
-      "importance": 40.8,
+      "score": 66.3,
+      "importance": 34.3,
       "reasons": [
-        "스타 +777/7일 +21",
-        "일반 사용자 영향(영상/에이전트/코딩) +15",
-        "재부상 +5"
+        "스타 +488/7일 +19",
+        "일반 사용자 영향(영상/에이전트) +15"
       ],
-      "value": 30.0,
+      "value": 32.0,
       "value_reasons": [
         "업무에 새로 쓸 수 있는 일(영상·문서·슬라이드·엑셀·디자인) +10",
+        "스킬·플러그인·도구 출시 +8",
         "스타 증가 +6",
-        "유명(스타 9,819) +6",
         "감시 키워드(video) +8"
       ],
       "needs_check": false,
@@ -424,7 +98,7 @@
       "sources": [
         "github_search"
       ],
-      "resurfaced": true,
+      "resurfaced": false,
       "major": false,
       "kr_news": null,
       "detail": null,
@@ -433,10 +107,10 @@
       "discussion_url": null
     },
     {
-      "id": "gh:pbakaus/impeccable",
-      "title": "pbakaus/impeccable",
-      "url": "https://github.com/pbakaus/impeccable",
-      "summary": "The design vocabulary for your coding agent. Steer with polish and bolder, review with critique and audit, catch AI slop before it ships.",
+      "id": "gh:google/elephant-goldfish-model",
+      "title": "google/elephant-goldfish-model",
+      "url": "https://github.com/google/elephant-goldfish-model",
+      "summary": "Open-source plugin for designing and reviewing software with agents",
       "kind": "github",
       "official": false,
       "categories": [
@@ -444,20 +118,20 @@
         "에이전트",
         "코딩"
       ],
-      "stars": 118975,
-      "star_delta_7d": 3773,
+      "stars": 24084,
+      "star_delta_7d": 1831,
       "mentions": 0,
-      "score": 67.0,
-      "importance": 37.0,
+      "score": 65.5,
+      "importance": 35.5,
       "reasons": [
-        "스타 +3,773/7일 +25",
+        "스타 +1,831/7일 +23",
         "일반 사용자 영향(디자인/에이전트/코딩) +12"
       ],
       "value": 30.0,
       "value_reasons": [
         "스킬·플러그인·도구 출시 +8",
         "스타 급증 +12",
-        "유명(스타 118,975) +6",
+        "유명(스타 24,084) +6",
         "감시 키워드(design) +4"
       ],
       "needs_check": false,
@@ -479,37 +153,309 @@
       "discussion_url": null
     },
     {
-      "id": "gh:coreyhaines31/marketingskills",
-      "title": "coreyhaines31/marketingskills",
-      "url": "https://github.com/coreyhaines31/marketingskills",
-      "summary": "Marketing skills for Claude Code and AI agents. CRO, copywriting, SEO, analytics, and growth engineering.",
+      "id": "gh:panniantong/agent-reach",
+      "title": "Panniantong/Agent-Reach",
+      "url": "https://github.com/Panniantong/Agent-Reach",
+      "summary": "Give your AI agent eyes to see the entire internet. Read & search Twitter, Reddit, YouTube, GitHub, Bilibili, XiaoHongShu — one CLI, zero API fees.",
       "kind": "github",
       "official": false,
       "categories": [
+        "영상",
         "자동화",
-        "에이전트"
+        "에이전트",
+        "연동(MCP)"
       ],
-      "stars": 63426,
-      "star_delta_7d": 1317,
+      "stars": 116013,
+      "star_delta_7d": 1935,
       "mentions": 0,
-      "score": 66.4,
-      "importance": 32.4,
+      "score": 64.6,
+      "importance": 38.6,
       "reasons": [
-        "스타 +1,317/7일 +22",
-        "일반 사용자 영향(자동화/에이전트) +10"
+        "스타 +1,935/7일 +24",
+        "일반 사용자 영향(영상/자동화/에이전트/연동(MCP)) +15"
       ],
-      "value": 34.0,
+      "value": 26.0,
       "value_reasons": [
         "자동화·새 연동 +8",
-        "스킬·플러그인·도구 출시 +8",
         "스타 급증 +12",
-        "유명(스타 63,426) +6"
+        "유명(스타 116,013) +6"
       ],
       "needs_check": false,
       "watch_hits": [],
       "published_at": null,
       "versions": null,
       "first_seen": "2026-10-14",
+      "sources": [
+        "github_search"
+      ],
+      "resurfaced": false,
+      "major": false,
+      "kr_news": null,
+      "detail": null,
+      "points": null,
+      "comments": null,
+      "discussion_url": null
+    },
+    {
+      "id": "gh:tejashmakwana/motionmaxxing",
+      "title": "Tejashmakwana/motionmaxxing",
+      "url": "https://github.com/Tejashmakwana/motionmaxxing",
+      "summary": "Looksmaxxing for motion graphics. An agent skill that turns AI slop videos into films that look made by a motion designer.",
+      "kind": "github",
+      "official": false,
+      "categories": [
+        "영상",
+        "디자인",
+        "에이전트"
+      ],
+      "stars": 1917,
+      "star_delta_7d": 143,
+      "mentions": 0,
+      "score": 63.5,
+      "importance": 35.5,
+      "reasons": [
+        "스타 +143/7일 +16",
+        "일반 사용자 영향(영상/디자인/에이전트) +15",
+        "재부상 +5"
+      ],
+      "value": 28.0,
+      "value_reasons": [
+        "업무에 새로 쓸 수 있는 일(영상·문서·슬라이드·엑셀·디자인) +10",
+        "스킬·플러그인·도구 출시 +8",
+        "감시 키워드(video, motion graphics, design) +10"
+      ],
+      "needs_check": false,
+      "watch_hits": [
+        "video",
+        "motion graphics",
+        "design"
+      ],
+      "published_at": null,
+      "versions": null,
+      "first_seen": "2026-10-19",
+      "sources": [
+        "github_search"
+      ],
+      "resurfaced": true,
+      "major": false,
+      "kr_news": null,
+      "detail": null,
+      "points": null,
+      "comments": null,
+      "discussion_url": null
+    },
+    {
+      "id": "gh:andyhuo520/digital-human-koubo",
+      "title": "andyhuo520/digital-human-koubo",
+      "url": "https://github.com/andyhuo520/digital-human-koubo",
+      "summary": "AI digital-human talking-head videos from one photo: Renoise MCP generation + 5 editing styles + 48 creator-grade packaging components. Agent skill for Claude Code / Codex / OpenClaw / WorkBuddy …",
+      "kind": "github",
+      "official": false,
+      "categories": [
+        "영상",
+        "에이전트",
+        "연동(MCP)"
+      ],
+      "stars": 2281,
+      "star_delta_7d": 199,
+      "mentions": 0,
+      "score": 62.5,
+      "importance": 36.5,
+      "reasons": [
+        "스타 +199/7일 +17",
+        "일반 사용자 영향(영상/에이전트/연동(MCP)) +15",
+        "재부상 +5"
+      ],
+      "value": 26.0,
+      "value_reasons": [
+        "업무에 새로 쓸 수 있는 일(영상·문서·슬라이드·엑셀·디자인) +10",
+        "스킬·플러그인·도구 출시 +8",
+        "감시 키워드(video) +8"
+      ],
+      "needs_check": false,
+      "watch_hits": [
+        "video"
+      ],
+      "published_at": null,
+      "versions": null,
+      "first_seen": "2026-11-02",
+      "sources": [
+        "github_search"
+      ],
+      "resurfaced": true,
+      "major": false,
+      "kr_news": null,
+      "detail": null,
+      "points": null,
+      "comments": null,
+      "discussion_url": null
+    },
+    {
+      "id": "gh:xiaoyecodes/code-animation-prompts",
+      "title": "XiaoyeCodes/code-animation-prompts",
+      "url": "https://github.com/XiaoyeCodes/code-animation-prompts",
+      "summary": "341 种代码动画风格提示词、196 张参考静帧与离线挑选器，封装为 Claude Code / Codex Skill，支持一键导入与 HTML 视频渲染。",
+      "kind": "github",
+      "official": false,
+      "categories": [
+        "영상",
+        "에이전트",
+        "코딩"
+      ],
+      "stars": 1628,
+      "star_delta_7d": 193,
+      "mentions": 0,
+      "score": 62.4,
+      "importance": 36.4,
+      "reasons": [
+        "스타 +193/7일 +16",
+        "일반 사용자 영향(영상/에이전트/코딩) +15",
+        "재부상 +5"
+      ],
+      "value": 26.0,
+      "value_reasons": [
+        "업무에 새로 쓸 수 있는 일(영상·문서·슬라이드·엑셀·디자인) +10",
+        "스킬·플러그인·도구 출시 +8",
+        "감시 키워드(video) +8"
+      ],
+      "needs_check": false,
+      "watch_hits": [
+        "video"
+      ],
+      "published_at": null,
+      "versions": null,
+      "first_seen": "2026-11-16",
+      "sources": [
+        "github_search"
+      ],
+      "resurfaced": true,
+      "major": false,
+      "kr_news": null,
+      "detail": null,
+      "points": null,
+      "comments": null,
+      "discussion_url": null
+    },
+    {
+      "id": "gh:kubai087/kubai-icons",
+      "title": "kubai087/kubai-icons",
+      "url": "https://github.com/kubai087/kubai-icons",
+      "summary": "An agent skill that draws animated icons in one consistent style, for Claude Code, Codex and other coding agents. Comes with 2,600+ open-source icons for React, Vue and SVG, and a website to browse them.",
+      "kind": "github",
+      "official": false,
+      "categories": [
+        "영상",
+        "디자인",
+        "에이전트",
+        "코딩"
+      ],
+      "stars": 1505,
+      "star_delta_7d": 335,
+      "mentions": 0,
+      "score": 61.2,
+      "importance": 33.2,
+      "reasons": [
+        "스타 +335/7일 +18",
+        "일반 사용자 영향(영상/디자인/에이전트/코딩) +15"
+      ],
+      "value": 28.0,
+      "value_reasons": [
+        "업무에 새로 쓸 수 있는 일(영상·문서·슬라이드·엑셀·디자인) +10",
+        "스킬·플러그인·도구 출시 +8",
+        "스타 증가 +6",
+        "감시 키워드(design) +4"
+      ],
+      "needs_check": false,
+      "watch_hits": [
+        "design"
+      ],
+      "published_at": null,
+      "versions": null,
+      "first_seen": "2026-11-23",
+      "sources": [
+        "github_search"
+      ],
+      "resurfaced": false,
+      "major": false,
+      "kr_news": null,
+      "detail": null,
+      "points": null,
+      "comments": null,
+      "discussion_url": null
+    },
+    {
+      "id": "gh:obsidianmd/obsidian-skills",
+      "title": "obsidianmd/obsidian-skills",
+      "url": "https://github.com/obsidianmd/obsidian-skills",
+      "summary": "Teach your agent to use Obsidian and open formats including Markdown, Bases, JSON Canvas.",
+      "kind": "github",
+      "official": false,
+      "categories": [
+        "디자인",
+        "에이전트"
+      ],
+      "stars": 55143,
+      "star_delta_7d": 1644,
+      "mentions": 0,
+      "score": 61.1,
+      "importance": 35.1,
+      "reasons": [
+        "스타 +1,644/7일 +23",
+        "일반 사용자 영향(디자인/에이전트) +12"
+      ],
+      "value": 26.0,
+      "value_reasons": [
+        "스킬·플러그인·도구 출시 +8",
+        "스타 급증 +12",
+        "유명(스타 55,143) +6"
+      ],
+      "needs_check": false,
+      "watch_hits": [],
+      "published_at": null,
+      "versions": null,
+      "first_seen": "2026-11-16",
+      "sources": [
+        "github_search"
+      ],
+      "resurfaced": false,
+      "major": false,
+      "kr_news": null,
+      "detail": null,
+      "points": null,
+      "comments": null,
+      "discussion_url": null
+    },
+    {
+      "id": "gh:ersinkoc/phonebox",
+      "title": "ersinkoc/phonebox",
+      "url": "https://github.com/ersinkoc/phonebox",
+      "summary": "Turn an old Android phone into a customizable desk panel and touch control deck for Windows, Linux and macOS. 124 widgets and 30 templates for system stats, AI coding, media and automation, in 13 languages. USB or paired Wi-Fi. No cloud required.",
+      "kind": "github",
+      "official": false,
+      "categories": [
+        "자동화",
+        "코딩"
+      ],
+      "stars": 9107,
+      "star_delta_7d": 3938,
+      "mentions": 0,
+      "score": 61.0,
+      "importance": 35.0,
+      "reasons": [
+        "스타 +3,938/7일 +25",
+        "일반 사용자 영향(자동화/코딩) +10"
+      ],
+      "value": 26.0,
+      "value_reasons": [
+        "자동화·새 연동 +8",
+        "스타 급증 +12",
+        "유명(스타 9,107) +6"
+      ],
+      "needs_check": false,
+      "watch_hits": [],
+      "published_at": null,
+      "versions": null,
+      "first_seen": "2026-11-23",
       "sources": [
         "github_search"
       ],
