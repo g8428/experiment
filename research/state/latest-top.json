@@ -1,301 +1,96 @@
 {
-  "date": "2026-11-27",
+  "date": "2026-11-30",
   "baseline": false,
   "headline": [
-    "[기타] 🔥대형 발표 Anthropic breaks below $83 IPO price — HN 430점 · 댓글 796개",
-    "[디자인] 🔥대형 발표 GPT-6 models demonstrate intrinsic protein-design capabilities — HN 355점 · 댓글 97개",
-    "[기타] 🔥대형 발표 GPT-6.2 Astra is the first model to beat Googlers' code golf records — HN 428점 · 댓글 122개"
+    "[문서·오피스/자동화/에이전트] AgriciDaniel/claude-seo — Universal SEO skill for Claude Code. 26 sub-skills + 19 sub-agents covering technical SEO…",
+    "[영상/디자인/에이전트] Vincentwei1021/video-shotcraft — AI video skill for Claude Code & Codex — cinematic, editable product promos with Remotion…",
+    "[영상/에이전트/연동(MCP)] nexu-io/openmotion — The open-source Claude Motion & CapCut alternative. Turn a reference video into editable …"
   ],
-  "release_summary": "이번 주 릴리스(v2.1.331~v2.1.332, 2개): 글감급 변경 2건(후보 2건 올림), 사소한 개선 283건",
+  "release_summary": "",
   "min_value": 10,
-  "failures": [],
-  "watchlist_warnings": [],
+  "failures": [
+    {
+      "label": "Claude Code 릴리스",
+      "note": "HTTPError: 403 Client Error: Forbidden for url: https://api.github.com/repos/anthropics/claude-code/releases?per_page=15"
+    },
+    {
+      "label": "Claude Code CHANGELOG",
+      "note": "HTTPError: 403 Client Error: Forbidden for url: https://api.github.com/repos/anthropics/claude-code/contents/CHANGELOG.md"
+    },
+    {
+      "label": "Anthropic 공식 스킬",
+      "note": "HTTPError: 403 Client Error: Forbidden for url: https://api.github.com/repos/anthropics/skills/contents/skills"
+    },
+    {
+      "label": "Claude Code 내장 플러그인",
+      "note": "HTTPError: 403 Client Error: Forbidden for url: https://api.github.com/repos/anthropics/claude-code/contents/plugins"
+    },
+    {
+      "label": "공식 플러그인 마켓플레이스 (존재 확인 못 함)",
+      "note": "HTTPError: 403 Client Error: Forbidden for url: https://api.github.com/repos/anthropics/claude-plugins-official/contents/plugins"
+    },
+    {
+      "label": "OpenAI 뉴스",
+      "note": "ProxyError: HTTPSConnectionPool(host='openai.com', port=443): Max retries exceeded with url: /news/rss.xml (Caused by ProxyError('Unable to connect to proxy', OSError('Tunnel connection failed: 403 Forbidden (agent proxy: no rule or network setting allows this host)')))"
+    },
+    {
+      "label": "Google AI 블로그",
+      "note": "ProxyError: HTTPSConnectionPool(host='blog.google', port=443): Max retries exceeded with url: /technology/ai/rss/ (Caused by ProxyError('Unable to connect to proxy', OSError('Tunnel connection failed: 403 Forbidden (agent proxy: no rule or network setting allows this host)')))"
+    },
+    {
+      "label": "Google DeepMind 블로그",
+      "note": "ProxyError: HTTPSConnectionPool(host='deepmind.google', port=443): Max retries exceeded with url: /blog/rss.xml (Caused by ProxyError('Unable to connect to proxy', OSError('Tunnel connection failed: 403 Forbidden (agent proxy: no rule or network setting allows this host)')))"
+    },
+    {
+      "label": "Hacker News",
+      "note": "ProxyError: HTTPSConnectionPool(host='hn.algolia.com', port=443): Max retries exceeded with url: /api/v1/search_by_date?query=claude+code&tags=story&numericFilters=created_at_i%3E1795392391&hitsPerPage=100 (Caused by ProxyError('Unable to connect to proxy', OSError('Tunnel connection failed: 403 For"
+    }
+  ],
+  "watchlist_warnings": [
+    "slides",
+    "google workspace"
+  ],
   "top": [
     {
-      "id": "hn:50627836",
-      "title": "Anthropic breaks below $83 IPO price",
-      "url": "https://www.bloomberg.com/news/articles/2026-11-24/anthropic-breaks-below-83-ipo-price-in-premarket-trading",
-      "summary": "HN 430점 · 댓글 796개",
-      "kind": "community",
-      "official": false,
-      "categories": [
-        "기타"
-      ],
-      "stars": null,
-      "star_delta_7d": 0,
-      "mentions": 1226,
-      "score": 78.0,
-      "importance": 25.0,
-      "reasons": [
-        "언급 1,226 +20",
-        "신규 +5"
-      ],
-      "value": 53.0,
-      "value_reasons": [
-        "요금·모델·정책(일반 사용자 영향 큼) +15",
-        "대형 발표 +30",
-        "언급 많음 +8"
-      ],
-      "needs_check": false,
-      "watch_hits": [],
-      "published_at": "2026-11-24T13:23:47Z",
-      "versions": null,
-      "first_seen": "2026-11-27",
-      "sources": [
-        "hackernews_major"
-      ],
-      "resurfaced": false,
-      "major": true,
-      "kr_news": null,
-      "detail": null,
-      "points": 430,
-      "comments": 796,
-      "discussion_url": "https://news.ycombinator.com/item?id=50627836"
-    },
-    {
-      "id": "hn:50634658",
-      "title": "GPT-6 models demonstrate intrinsic protein-design capabilities",
-      "url": "https://openai.com/index/gpt-6-models-demonstrate-intrinsic-protein-design-capabilities/",
-      "summary": "HN 355점 · 댓글 97개",
-      "kind": "community",
-      "official": false,
-      "categories": [
-        "디자인"
-      ],
-      "stars": null,
-      "star_delta_7d": 0,
-      "mentions": 452,
-      "score": 76.7,
-      "importance": 34.7,
-      "reasons": [
-        "언급 452 +18",
-        "일반 사용자 영향(디자인) +12",
-        "신규 +5"
-      ],
-      "value": 42.0,
-      "value_reasons": [
-        "대형 발표 +30",
-        "언급 많음 +8",
-        "감시 키워드(design) +4"
-      ],
-      "needs_check": false,
-      "watch_hits": [
-        "design"
-      ],
-      "published_at": "2026-11-24T21:02:22Z",
-      "versions": null,
-      "first_seen": "2026-11-27",
-      "sources": [
-        "hackernews_major"
-      ],
-      "resurfaced": false,
-      "major": true,
-      "kr_news": null,
-      "detail": "GPT-6 models design protein structures and sequences using reasoning and code. Lab tests found evidence of binding across five targets. / GPT-6 models demonstrate intrinsic protein-design capabilities | OpenAI OpenAI November 24, 2026 Science Publication GPT‑6 models demonstrate intrinsic protein-design capabilities Read the paper (opens in a new window) Share Key findings: Our GPT‑6 family of models can design new protein shapes and the sequence of their chemical building blocks using only reasoning and code, without calling specialized biology models to generate those designs. An internal research model matched or outperformed specialized models on many protein design tasks. Researchers could also guide designs by prompting the model on where a protein should attach and what shape it should take. In lab tests with Onava, proteins based on GPT‑6.2’s designs showed evidence of binding, or attachment, across five targets. Redesigned antibodies also retained binding. Specialized models helped supply sequences and select candidates for testing. The models’ written reasoning and code suggest they draw on math, physics, chemistry, and biological knowledge to reason about protein shapes and interactions with other molecules. In a preprint titled GPT‑6 as a Universal Foundation Model for Protein Biology: Beyond Specialized Models , we show that our GPT‑6 family of models has intrinsic capabilities for designing new proteins: the models can design new protein structures and sequence…",
-      "points": 355,
-      "comments": 97,
-      "discussion_url": "https://news.ycombinator.com/item?id=50634658"
-    },
-    {
-      "id": "hn:50601280",
-      "title": "GPT-6.2 Astra is the first model to beat Googlers' code golf records",
-      "url": "https://bjin.github.io/go-codegolf-benchmark/#leaderboard",
-      "summary": "HN 428점 · 댓글 122개",
-      "kind": "community",
-      "official": false,
-      "categories": [
-        "기타"
-      ],
-      "stars": null,
-      "star_delta_7d": 0,
-      "mentions": 550,
-      "score": 61.3,
-      "importance": 23.3,
-      "reasons": [
-        "언급 550 +18",
-        "신규 +5"
-      ],
-      "value": 38.0,
-      "value_reasons": [
-        "대형 발표 +30",
-        "언급 많음 +8"
-      ],
-      "needs_check": false,
-      "watch_hits": [],
-      "published_at": "2026-11-22T16:44:48Z",
-      "versions": null,
-      "first_seen": "2026-11-27",
-      "sources": [
-        "hackernews_major"
-      ],
-      "resurfaced": false,
-      "major": true,
-      "kr_news": null,
-      "detail": "go/codegolf benchmark: frontier models vs. Google's 2015 code golfers. / go/codegolf benchmark go/codegolf benchmark: frontier models vs. Google's 2015 code golfers. 32 problems · 8 languages · 256 cells Loading… Problems Loading… About TL;DR: I brought back 32 problems from a code-golf contest we played at Google in 2015 to see how frontier models compare with our old records. Each model gets 30 minutes per problem in each of eight languages to make its solution as short as it can. The leaderboard scores the byte counts, not just whether the code works. Where the problems come from: go/codegolf In 2015, when I was at Google, I spent a lot of time on an internal site called go/codegolf . There was one problem a week, and we competed to write the shortest program that solved it. Most of the regulars were code-golf enthusiasts. Each problem went through three phases: Phase What happens 1. Candidate Any Googler could propose a problem by posting a statement and a full test suite. Everyone could read the tests and suggest fixes. Votes were called LGTMs ; the candidate with the most LGTMs became the next week's problem. 2. Competition (7 days) You could see your own submissions, but nobody else's. Only your shortest passing solution in each language counted. The per-language scoreboards showed sizes, not code. The problem's author could compete too. 3. Challenge (forever after) After seven days, the rankings froze and every submission became visible to everyone on the site. You c…",
-      "points": 428,
-      "comments": 122,
-      "discussion_url": "https://news.ycombinator.com/item?id=50601280"
-    },
-    {
-      "id": "feed:https://openai.com/index/gpt-6-models-demonstrate-intrinsic-protein-design-capabilities",
-      "title": "[OpenAI 뉴스] GPT-6 models demonstrate intrinsic protein-design capabilities",
-      "url": "https://openai.com/index/gpt-6-models-demonstrate-intrinsic-protein-design-capabilities",
-      "summary": "GPT-6 models design protein structures and sequences using reasoning and code. Lab tests found evidence of binding across five targets.",
-      "kind": "industry",
-      "official": false,
-      "categories": [
-        "디자인",
-        "코딩"
-      ],
-      "stars": null,
-      "star_delta_7d": 0,
-      "mentions": 0,
-      "score": 51.0,
-      "importance": 17.0,
-      "reasons": [
-        "일반 사용자 영향(디자인/코딩) +12",
-        "신규 +5"
-      ],
-      "value": 34.0,
-      "value_reasons": [
-        "대형 발표 +30",
-        "감시 키워드(design) +4"
-      ],
-      "needs_check": false,
-      "watch_hits": [
-        "design"
-      ],
-      "published_at": "2026-11-24T13:00:00+00:00",
-      "versions": null,
-      "first_seen": "2026-11-27",
-      "sources": [
-        "openai_news"
-      ],
-      "resurfaced": false,
-      "major": true,
-      "kr_news": null,
-      "detail": null,
-      "points": null,
-      "comments": null,
-      "discussion_url": null
-    },
-    {
-      "id": "hn:50651117",
-      "title": "OpenAI cuts GPT-6.2 usage: Astra hits limits 40% faster, Sol 25% faster",
-      "url": "https://twitter.com/thsottiaux/status/2125784147889393806",
-      "summary": "HN 405점 · 댓글 224개",
-      "kind": "community",
-      "official": false,
-      "categories": [
-        "기타"
-      ],
-      "stars": null,
-      "star_delta_7d": 0,
-      "mentions": 629,
-      "score": 46.7,
-      "importance": 23.7,
-      "reasons": [
-        "언급 629 +19",
-        "신규 +5"
-      ],
-      "value": 23.0,
-      "value_reasons": [
-        "버그 수정·안정성·소폭 성능 개선 -15",
-        "대형 발표 +30",
-        "언급 많음 +8"
-      ],
-      "needs_check": false,
-      "watch_hits": [],
-      "published_at": "2026-11-26T03:36:58Z",
-      "versions": null,
-      "first_seen": "2026-11-27",
-      "sources": [
-        "hackernews_major"
-      ],
-      "resurfaced": false,
-      "major": true,
-      "kr_news": null,
-      "detail": null,
-      "points": 405,
-      "comments": 224,
-      "discussion_url": "https://news.ycombinator.com/item?id=50651117"
-    },
-    {
-      "id": "feed:https://openai.com/index/introducing-shirudo",
-      "title": "[OpenAI 뉴스] OpenAI and Cisco introduce Shirudo",
-      "url": "https://openai.com/index/introducing-shirudo",
-      "summary": "OpenAI and Cisco introduce Shirudo, an open-source runtime for Linux. It helps teams protect running systems while they roll out patches.",
-      "kind": "industry",
-      "official": false,
-      "categories": [
-        "기타"
-      ],
-      "stars": null,
-      "star_delta_7d": 0,
-      "mentions": 0,
-      "score": 40.0,
-      "importance": 5.0,
-      "reasons": [
-        "신규 +5"
-      ],
-      "value": 35.0,
-      "value_reasons": [
-        "새 기능 표현(할 수 있게 됨) +5",
-        "대형 발표 +30"
-      ],
-      "needs_check": false,
-      "watch_hits": [],
-      "published_at": "2026-11-23T21:20:00+00:00",
-      "versions": null,
-      "first_seen": "2026-11-27",
-      "sources": [
-        "openai_news"
-      ],
-      "resurfaced": false,
-      "major": true,
-      "kr_news": null,
-      "detail": null,
-      "points": null,
-      "comments": null,
-      "discussion_url": null
-    },
-    {
-      "id": "gh:mromidev/claude-animated-shorts",
-      "title": "mromidev/claude-animated-shorts",
-      "url": "https://github.com/mromidev/claude-animated-shorts",
-      "summary": "Free Claude skill: viral animated story shorts (2D characters in a 3D world) with three.js + Remotion",
+      "id": "gh:agricidaniel/claude-seo",
+      "title": "AgriciDaniel/claude-seo",
+      "url": "https://github.com/AgriciDaniel/claude-seo",
+      "summary": "Universal SEO skill for Claude Code. 26 sub-skills + 19 sub-agents covering technical SEO, E-E-A-T, schema, GEO/AEO, agent readiness (Lighthouse Agentic Browsing, WebMCP, llms.txt), backlinks, local SEO, e-commerce, international SEO, Google APIs, and PDF/Excel reporting. 9 optional extensions for live SEO data.",
       "kind": "github",
       "official": false,
       "categories": [
-        "영상"
+        "문서·오피스",
+        "자동화",
+        "에이전트"
       ],
-      "stars": 5059,
-      "star_delta_7d": 1457,
+      "stars": 33312,
+      "star_delta_7d": 3522,
       "mentions": 0,
-      "score": 88.7,
-      "importance": 42.7,
+      "score": 96.0,
+      "importance": 42.0,
       "reasons": [
-        "스타 +1,457/7일 +23",
-        "일반 사용자 영향(영상) +15",
+        "스타 +3,522/7일 +25",
+        "일반 사용자 영향(문서·오피스/자동화/에이전트) +12",
         "재부상 +5"
       ],
-      "value": 46.0,
+      "value": 54.0,
       "value_reasons": [
         "업무에 새로 쓸 수 있는 일(영상·문서·슬라이드·엑셀·디자인) +10",
+        "자동화·새 연동 +8",
         "스킬·플러그인·도구 출시 +8",
         "스타 급증 +12",
-        "유명(스타 5,059) +6",
-        "감시 키워드(remotion) +10"
+        "유명(스타 33,312) +6",
+        "감시 키워드(excel) +10"
       ],
       "needs_check": false,
       "watch_hits": [
-        "remotion"
+        "excel"
       ],
       "published_at": null,
       "versions": null,
-      "first_seen": "2026-11-02",
+      "first_seen": "2026-10-26",
       "sources": [
-        "github_search"
+        "watchlist"
       ],
       "resurfaced": true,
       "major": false,
@@ -306,37 +101,38 @@
       "discussion_url": null
     },
     {
-      "id": "gh:tt-a1i/archify",
-      "title": "tt-a1i/archify",
-      "url": "https://github.com/tt-a1i/archify",
-      "summary": "Turn any idea, plan, or codebase into an interactive diagram or one-page answer: 10 diagram types, Architecture Diagnosis, Story video and PR walkthroughs. An Agent Skill for Claude Code, Codex, Cursor and more.",
+      "id": "gh:vincentwei1021/video-shotcraft",
+      "title": "Vincentwei1021/video-shotcraft",
+      "url": "https://github.com/Vincentwei1021/video-shotcraft",
+      "summary": "AI video skill for Claude Code & Codex — cinematic, editable product promos with Remotion: 124 shot recipe cards, 150 motion previews, beat sync, sound design, Motion Workbench & JianYing (CapCut CN) export.",
       "kind": "github",
       "official": false,
       "categories": [
         "영상",
         "디자인",
-        "에이전트",
-        "코딩"
+        "에이전트"
       ],
-      "stars": 100425,
-      "star_delta_7d": 3528,
+      "stars": 23523,
+      "star_delta_7d": 1361,
       "mentions": 0,
-      "score": 84.0,
-      "importance": 40.0,
+      "score": 88.5,
+      "importance": 42.5,
       "reasons": [
-        "스타 +3,528/7일 +25",
-        "일반 사용자 영향(영상/디자인/에이전트/코딩) +15"
+        "스타 +1,361/7일 +23",
+        "일반 사용자 영향(영상/디자인/에이전트) +15",
+        "재부상 +5"
       ],
-      "value": 44.0,
+      "value": 46.0,
       "value_reasons": [
         "업무에 새로 쓸 수 있는 일(영상·문서·슬라이드·엑셀·디자인) +10",
         "스킬·플러그인·도구 출시 +8",
         "스타 급증 +12",
-        "유명(스타 100,425) +6",
-        "감시 키워드(video, design) +8"
+        "유명(스타 23,523) +6",
+        "감시 키워드(remotion, video, design) +10"
       ],
       "needs_check": false,
       "watch_hits": [
+        "remotion",
         "video",
         "design"
       ],
@@ -344,7 +140,56 @@
       "versions": null,
       "first_seen": "2026-10-14",
       "sources": [
-        "github_search"
+        "github_search",
+        "watchlist"
+      ],
+      "resurfaced": true,
+      "major": false,
+      "kr_news": null,
+      "detail": null,
+      "points": null,
+      "comments": null,
+      "discussion_url": null
+    },
+    {
+      "id": "gh:nexu-io/openmotion",
+      "title": "nexu-io/openmotion",
+      "url": "https://github.com/nexu-io/openmotion",
+      "summary": "The open-source Claude Motion & CapCut alternative. Turn a reference video into editable motion graphics with your brand kit. Export MP4s for YouTube, YouTube Shorts, Instagram Reels, and TikTok. A full-stack agentic video studio with 300+ Motion.md guides and support for 22 agents, including Claude Code, Codex, DSH, and WorkBuddy.",
+      "kind": "github",
+      "official": false,
+      "categories": [
+        "영상",
+        "에이전트",
+        "연동(MCP)"
+      ],
+      "stars": 17564,
+      "star_delta_7d": 2073,
+      "mentions": 0,
+      "score": 84.8,
+      "importance": 38.8,
+      "reasons": [
+        "스타 +2,073/7일 +24",
+        "일반 사용자 영향(영상/에이전트/연동(MCP)) +15"
+      ],
+      "value": 46.0,
+      "value_reasons": [
+        "업무에 새로 쓸 수 있는 일(영상·문서·슬라이드·엑셀·디자인) +10",
+        "스킬·플러그인·도구 출시 +8",
+        "스타 급증 +12",
+        "유명(스타 17,564) +6",
+        "감시 키워드(video, motion graphics) +10"
+      ],
+      "needs_check": false,
+      "watch_hits": [
+        "video",
+        "motion graphics"
+      ],
+      "published_at": null,
+      "versions": null,
+      "first_seen": "2026-11-23",
+      "sources": [
+        "watchlist"
       ],
       "resurfaced": false,
       "major": false,
@@ -367,13 +212,13 @@
         "에이전트",
         "연동(MCP)"
       ],
-      "stars": 4385,
-      "star_delta_7d": 1924,
+      "stars": 5824,
+      "star_delta_7d": 3363,
       "mentions": 0,
-      "score": 78.6,
-      "importance": 40.6,
+      "score": 80.0,
+      "importance": 42.0,
       "reasons": [
-        "스타 +1,924/7일 +24",
+        "스타 +3,363/7일 +25",
         "일반 사용자 영향(문서·오피스/자동화/에이전트/연동(MCP)) +12",
         "재부상 +5"
       ],
@@ -381,7 +226,7 @@
       "value_reasons": [
         "업무에 새로 쓸 수 있는 일(영상·문서·슬라이드·엑셀·디자인) +10",
         "스타 급증 +12",
-        "유명(스타 4,385) +6",
+        "유명(스타 5,824) +6",
         "감시 키워드(pptx, excel) +10"
       ],
       "needs_check": false,
@@ -392,6 +237,55 @@
       "published_at": null,
       "versions": null,
       "first_seen": "2026-11-23",
+      "sources": [
+        "github_search",
+        "watchlist"
+      ],
+      "resurfaced": true,
+      "major": false,
+      "kr_news": null,
+      "detail": null,
+      "points": null,
+      "comments": null,
+      "discussion_url": null
+    },
+    {
+      "id": "gh:alchaincyf/huashu-motion",
+      "title": "alchaincyf/huashu-motion",
+      "url": "https://github.com/alchaincyf/huashu-motion",
+      "summary": "让你的agent一键直出商业级产品宣传片：会作曲，能指着画面改。Commercial-grade launch films by your coding agent — point at the frame to change it.",
+      "kind": "github",
+      "official": false,
+      "categories": [
+        "영상",
+        "에이전트",
+        "코딩"
+      ],
+      "stars": 3329,
+      "star_delta_7d": 293,
+      "mentions": 0,
+      "score": 74.7,
+      "importance": 37.7,
+      "reasons": [
+        "스타 +293/7일 +18",
+        "일반 사용자 영향(영상/에이전트/코딩) +15",
+        "재부상 +5"
+      ],
+      "value": 37.0,
+      "value_reasons": [
+        "업무에 새로 쓸 수 있는 일(영상·문서·슬라이드·엑셀·디자인) +10",
+        "새 기능 표현(할 수 있게 됨) +5",
+        "스킬·플러그인·도구 출시 +8",
+        "유명(스타 3,329) +6",
+        "감시 키워드(video) +8"
+      ],
+      "needs_check": false,
+      "watch_hits": [
+        "video"
+      ],
+      "published_at": null,
+      "versions": null,
+      "first_seen": "2026-10-26",
       "sources": [
         "github_search"
       ],
@@ -404,37 +298,215 @@
       "discussion_url": null
     },
     {
-      "id": "gh:zenstory-ai/drama-skills",
-      "title": "zenstory-ai/drama-skills",
-      "url": "https://github.com/zenstory-ai/drama-skills",
-      "summary": "AI 短剧与漫剧制作 Agent 技能包：小说改剧本、视觉设定、分镜、生图/生视频提示词与剪辑成片，适配 Claude Code / Codex 等 ｜ Agent skills for AI short dramas & motion comics",
+      "id": "gh:xikhar/papercraft",
+      "title": "xikhar/papercraft",
+      "url": "https://github.com/xikhar/papercraft",
+      "summary": "Agent skill to build games, interactive scenes, web pages and animations in a handcrafted pop-up papercraft style",
       "kind": "github",
       "official": false,
       "categories": [
         "영상",
         "에이전트"
       ],
-      "stars": 5068,
-      "star_delta_7d": 759,
+      "stars": 1726,
+      "star_delta_7d": 1344,
       "mentions": 0,
-      "score": 73.7,
-      "importance": 35.7,
+      "score": 72.5,
+      "importance": 42.5,
       "reasons": [
-        "스타 +759/7일 +21",
-        "일반 사용자 영향(영상/에이전트) +15"
+        "스타 +1,344/7일(추정) +22",
+        "일반 사용자 영향(영상/에이전트) +15",
+        "신규 +5"
       ],
-      "value": 38.0,
+      "value": 30.0,
       "value_reasons": [
         "업무에 새로 쓸 수 있는 일(영상·문서·슬라이드·엑셀·디자인) +10",
         "스킬·플러그인·도구 출시 +8",
+        "스타 급증 +12"
+      ],
+      "needs_check": false,
+      "watch_hits": [],
+      "published_at": null,
+      "versions": null,
+      "first_seen": "2026-11-30",
+      "sources": [
+        "github_search"
+      ],
+      "resurfaced": false,
+      "major": false,
+      "kr_news": null,
+      "detail": null,
+      "points": null,
+      "comments": null,
+      "discussion_url": null
+    },
+    {
+      "id": "gh:heydamir/unslop",
+      "title": "heydamir/unslop",
+      "url": "https://github.com/heydamir/unslop",
+      "summary": "A Claude skill that turns vibecoded, AI-looking UI into a designed interface",
+      "kind": "github",
+      "official": false,
+      "categories": [
+        "디자인"
+      ],
+      "stars": 23568,
+      "star_delta_7d": 3131,
+      "mentions": 0,
+      "score": 72.0,
+      "importance": 42.0,
+      "reasons": [
+        "스타 +3,131/7일 +25",
+        "일반 사용자 영향(디자인) +12",
+        "재부상 +5"
+      ],
+      "value": 30.0,
+      "value_reasons": [
+        "스킬·플러그인·도구 출시 +8",
+        "스타 급증 +12",
+        "유명(스타 23,568) +6",
+        "감시 키워드(design) +4"
+      ],
+      "needs_check": false,
+      "watch_hits": [
+        "design"
+      ],
+      "published_at": null,
+      "versions": null,
+      "first_seen": "2026-11-02",
+      "sources": [
+        "github_search"
+      ],
+      "resurfaced": true,
+      "major": false,
+      "kr_news": null,
+      "detail": null,
+      "points": null,
+      "comments": null,
+      "discussion_url": null
+    },
+    {
+      "id": "gh:openfilm/openfilm",
+      "title": "openfilm/openfilm",
+      "url": "https://github.com/openfilm/openfilm",
+      "summary": "The open source AI video agent: turns any coding agent into a video agent, with editors to change anything it makes.",
+      "kind": "github",
+      "official": false,
+      "categories": [
+        "영상",
+        "에이전트",
+        "코딩"
+      ],
+      "stars": 9819,
+      "star_delta_7d": 777,
+      "mentions": 0,
+      "score": 70.8,
+      "importance": 40.8,
+      "reasons": [
+        "스타 +777/7일 +21",
+        "일반 사용자 영향(영상/에이전트/코딩) +15",
+        "재부상 +5"
+      ],
+      "value": 30.0,
+      "value_reasons": [
+        "업무에 새로 쓸 수 있는 일(영상·문서·슬라이드·엑셀·디자인) +10",
         "스타 증가 +6",
-        "유명(스타 5,068) +6",
+        "유명(스타 9,819) +6",
         "감시 키워드(video) +8"
       ],
       "needs_check": false,
       "watch_hits": [
         "video"
       ],
+      "published_at": null,
+      "versions": null,
+      "first_seen": "2026-10-26",
+      "sources": [
+        "github_search"
+      ],
+      "resurfaced": true,
+      "major": false,
+      "kr_news": null,
+      "detail": null,
+      "points": null,
+      "comments": null,
+      "discussion_url": null
+    },
+    {
+      "id": "gh:pbakaus/impeccable",
+      "title": "pbakaus/impeccable",
+      "url": "https://github.com/pbakaus/impeccable",
+      "summary": "The design vocabulary for your coding agent. Steer with polish and bolder, review with critique and audit, catch AI slop before it ships.",
+      "kind": "github",
+      "official": false,
+      "categories": [
+        "디자인",
+        "에이전트",
+        "코딩"
+      ],
+      "stars": 118975,
+      "star_delta_7d": 3773,
+      "mentions": 0,
+      "score": 67.0,
+      "importance": 37.0,
+      "reasons": [
+        "스타 +3,773/7일 +25",
+        "일반 사용자 영향(디자인/에이전트/코딩) +12"
+      ],
+      "value": 30.0,
+      "value_reasons": [
+        "스킬·플러그인·도구 출시 +8",
+        "스타 급증 +12",
+        "유명(스타 118,975) +6",
+        "감시 키워드(design) +4"
+      ],
+      "needs_check": false,
+      "watch_hits": [
+        "design"
+      ],
+      "published_at": null,
+      "versions": null,
+      "first_seen": "2026-11-02",
+      "sources": [
+        "github_search"
+      ],
+      "resurfaced": false,
+      "major": false,
+      "kr_news": null,
+      "detail": null,
+      "points": null,
+      "comments": null,
+      "discussion_url": null
+    },
+    {
+      "id": "gh:coreyhaines31/marketingskills",
+      "title": "coreyhaines31/marketingskills",
+      "url": "https://github.com/coreyhaines31/marketingskills",
+      "summary": "Marketing skills for Claude Code and AI agents. CRO, copywriting, SEO, analytics, and growth engineering.",
+      "kind": "github",
+      "official": false,
+      "categories": [
+        "자동화",
+        "에이전트"
+      ],
+      "stars": 63426,
+      "star_delta_7d": 1317,
+      "mentions": 0,
+      "score": 66.4,
+      "importance": 32.4,
+      "reasons": [
+        "스타 +1,317/7일 +22",
+        "일반 사용자 영향(자동화/에이전트) +10"
+      ],
+      "value": 34.0,
+      "value_reasons": [
+        "자동화·새 연동 +8",
+        "스킬·플러그인·도구 출시 +8",
+        "스타 급증 +12",
+        "유명(스타 63,426) +6"
+      ],
+      "needs_check": false,
+      "watch_hits": [],
       "published_at": null,
       "versions": null,
       "first_seen": "2026-10-14",
