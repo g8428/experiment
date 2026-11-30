@@ -155,6 +155,9 @@ def test_dry_run_skips_when_all_candidates_are_duplicates(published_dirs, tmp_pa
     assert gc.main(["--dry-run", "--top", str(dump)]) == 0
     out = capsys.readouterr().out
     assert gc.DUPLICATE_SKIP_REASON in out
+    # skip 파일(Slack 문구)은 "이번 주는 글감 없음(모두 기존 발행 주제와 중복)"이 되도록 사유를 짧게 쓴다
+    assert "이번 주는 글감 없음(모두 기존 발행 주제와 중복)" in out
+    assert "글감 없음(이번 주 새 글감 없음" not in out
     assert not (tmp_path / "content").exists()  # dry-run은 skip 파일도 쓰지 않는다
 
 
