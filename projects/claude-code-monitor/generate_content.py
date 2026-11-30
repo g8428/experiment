@@ -15,6 +15,10 @@ Actions 결과물이 바뀌지 않았다 — HANDOVER.md 참고).
 블로그 글은 content/blog/에 저장하고, 같은 내용을 research/content/{날짜}-blog.md에도 남긴다
 (워크플로가 research/만 커밋하므로, 자동 발행은 이 사본을 받아 publish_wordpress.py가 처리한다).
 
+이미 발행한 글(research/content/*-blog.md, content/blog/*.md)과 출처 URL이 같은 후보는 고르기 전에 코드에서
+걸러낸다(2026-11-30 GPT-6 중복 발행 사고). 프롬프트에도 최근 발행 글 8편의 날짜·제목·main 키워드를 넣어
+URL이 달라도 같은 주제면 에이전트가 피하게 한다. 후보가 전부 걸러지면 SKIP: 이번 주 새 글감 없음(모두 기존 발행 주제와 중복).
+
 글감이 사소하면 블로그 에이전트가 첫 줄에 `SKIP: <사유>`만 출력한다(규칙은 content-blog-writer.md).
 그러면 블로그·인스타 파일을 만들지 않고(인스타 호출도 생략) content/YYYY-MM-DD-skip.txt에 사유를 남긴다.
 slack_notify.py가 이 파일을 보고 "이번 주는 글감 없음(사유)"를 보낸다. 판단은 기존 블로그 호출 안에서 한다(추가 호출 없음).
@@ -55,6 +59,7 @@ INSTAGRAM_DIR = ROOT / "content" / "instagram"
 RESEARCH_CONTENT_DIR = RESEARCH_DIR / "content"
 MODEL = "claude-opus-5"
 CANDIDATES = 5  # 에이전트가 이 중에서 1개를 고른다
+PUBLISHED_IN_PROMPT = 8  # 프롬프트에 참고로 넣는 최근 발행 글 수
 # claude-opus-5는 thinking(adaptive)이 기본으로 켜져 있고 끌 수 없다(thinking {"type":"disabled"}는 400).
 # thinking 토큰은 max_tokens 한도에 포함되므로, 한도가 작으면 thinking만 하고 본문 없이 끝난다
 # (2026-11-02 실행: content types ['thinking'], 본문 없음 → RuntimeError로 워크플로 실패).
@@ -71,6 +76,134 @@ FACT_RULE = """# 이번 작업의 사실 범위
 - summary·detail로도 설명이 부족하면, 모르는 부분은 "공식 페이지에서 확인하세요"로 처리한다.
 - 출처 목록에는 후보의 url과 리포트에 있는 URL만 넣는다.
 - 지금은 API 호출이라 파일을 저장할 수 없다. 완성된 마크다운 전체만 출력하고 다른 말은 붙이지 않는다 (글감이 없으면 `SKIP: <사유>` 한 줄만)."""
+
+
+# --- 이미 발행한 글과 겹치는 후보 거르기 -------------------------------------------
+# 2026-11-30: 2026-11-27에 쓴 GPT-6 단백질 설계 글이 11-30 실행에서 같은 기사(URL 동일)로 다시 뽑혔다.
+# monitor.py의 7일 수집 창은 지나도, latest-top.json에는 다시 올라올 수 있어서 발행 이력과 비교해 거른다.
+# research/content/*-blog.md = 워크플로가 커밋하는 발행 사본, content/blog/*.md = 생성 원본
+PUBLISHED_DIRS = (RESEARCH_CONTENT_DIR, BLOG_DIR)
+DUPLICATE_SKIP_REASON = "이번 주 새 글감 없음(모두 기존 발행 주제와 중복)"
+POST_DATE_RE = re.compile(r"^(\d{4}-\d{2}-\d{2})-")
+URL_IN_TEXT_RE = re.compile(r"https?://[^\s\)\]\"'<>]+")
+# monitor.py의 URL_TRACKING_RE·norm_url과 같은 규칙 (같은 기사의 표기 차이만 지운다)
+URL_TRACKING_RE = re.compile(
+    r"^(utm_[a-z_]+|ref|ref_src|source|fbclid|gclid|igshid|mc_cid|mc_eid|at_medium|at_campaign|s|share)$",
+    re.I,
+)
+
+
+def norm_url(u: str) -> str:
+    """같은 기사인지 비교하는 URL 열쇠. http/https·www./m.·#조각·추적 파라미터·끝 슬래시를 지운다."""
+    u = (u or "").strip()
+    u = re.sub(r"^https?://", "", u, flags=re.I)
+    u = re.sub(r"^(?:www\.|m\.)", "", u, flags=re.I)
+    base = u.split("#", 1)[0]
+    base, _, query = base.partition("?")
+    if query:
+        keep = [p for p in query.split("&") if p and not URL_TRACKING_RE.match(p.split("=", 1)[0])]
+        if keep:
+            base += "?" + "&".join(keep)
+    return base.rstrip("/").lower()
+
+
+def _url_key(urls) -> set[str]:
+    """비교에 쓸 URL 열쇠만 남긴다. 경로 없는 사이트 주소(https://github.com 등)는 오탐이라 뺀다."""
+    return {k for k in (norm_url(u) for u in urls) if k and "/" in k}
+
+
+def _front_matter(md: str) -> str:
+    m = re.match(r"\A---\n(.*?)\n---\n", md, flags=re.S)
+    return m.group(1) if m else ""
+
+
+def _post_title(md: str) -> str:
+    """프론트매터 title, 없으면 본문 첫 '# ' 제목."""
+    m = re.search(r'^title:\s*"?(.+?)"?\s*$', _front_matter(md), re.M)
+    if m:
+        return m.group(1).strip()
+    m = re.search(r"^#\s+(.+)$", md, re.M)
+    return m.group(1).strip() if m else ""
+
+
+def _post_keyword(md: str) -> str:
+    """프론트매터 keywords.main (예: 'GPT-6 단백질 설계'). 없으면 빈 문자열."""
+    m = re.search(r"^\s+main:\s*(.+?)\s*$", _front_matter(md), re.M)
+    return m.group(1).strip() if m else ""
+
+
+def _same_source(a: set[str], b: set[str]) -> bool:
+    """두 글이 같은 기사를 출처로 썼는지. 작은 쪽 URL의 절반 이상이 겹치면 같은 주제로 본다."""
+    if not a or not b:
+        return False
+    return len(a & b) / min(len(a), len(b)) >= 0.5
+
+
+def published_posts(dirs=None) -> list[dict]:
+    """이미 발행한 블로그 글 목록(최신순). dict: date·title·keyword·urls(정규화한 URL 집합).
+    같은 글의 사본(research/content 와 content/blog)은 날짜+제목이 같으므로 한 건으로,
+    같은 기사를 쓴 다른 날짜의 글(11-27·11-30 GPT-6)은 같은 주제라 최신 것 한 건으로 합친다(URL은 모두 보존)."""
+    posts: dict[tuple[str, str], dict] = {}
+    for d in (dirs if dirs is not None else PUBLISHED_DIRS):
+        for path in sorted(Path(d).glob("*.md")):
+            m = POST_DATE_RE.match(path.name)
+            if not m:
+                continue
+            text = path.read_text(encoding="utf-8")
+            title = _post_title(text)
+            key = (m.group(1), re.sub(r"\s+", " ", title).strip().lower())
+            post = posts.setdefault(key, {"date": m.group(1), "title": title,
+                                          "keyword": _post_keyword(text), "urls": set()})
+            post["urls"] |= _url_key(URL_IN_TEXT_RE.findall(text))
+            post["keyword"] = post["keyword"] or _post_keyword(text)
+
+    merged: list[dict] = []
+    for post in sorted(posts.values(), key=lambda p: (p["date"], p["title"]), reverse=True):
+        for kept in merged:
+            if _same_source(post["urls"], kept["urls"]):
+                kept["urls"] |= post["urls"]
+                kept["keyword"] = kept["keyword"] or post["keyword"]
+                break
+        else:
+            merged.append(post)
+    return merged
+
+
+def candidate_urls(cand: dict) -> set[str]:
+    """후보가 가리키는 원문·토론 URL. id가 'feed:<url>' 형태면 그 URL도 본다."""
+    urls = [cand.get("url") or "", cand.get("discussion_url") or ""]
+    cid = cand.get("id") or ""
+    if "://" in cid:
+        urls.append(cid.split(":", 1)[1])
+    return _url_key(urls)
+
+
+def filter_published(top: dict, posts: list[dict]) -> tuple[dict, list[dict]]:
+    """이미 발행한 글에 출처 URL이 나온 후보를 top에서 뺀다.
+    돌려주는 것: (걸러진 top 사본, 뺀 후보 요약 목록). 후보 dict는 건드리지 않는다."""
+    seen: set[str] = set()
+    for p in posts:
+        seen |= p["urls"]
+    kept, removed = [], []
+    for cand in top.get("top") or []:
+        hits = candidate_urls(cand) & seen
+        if hits:
+            removed.append({"title": cand.get("title", ""), "url": cand.get("url", ""),
+                            "matched_url": sorted(hits)[0]})
+        else:
+            kept.append(cand)
+    filtered = dict(top)
+    filtered["top"] = kept
+    return filtered, removed
+
+
+def published_block(posts: list[dict], limit: int = PUBLISHED_IN_PROMPT) -> str:
+    """프롬프트에 넣는 '이미 발행한 글' 목록(최근 limit편)."""
+    lines = []
+    for p in posts[:limit]:
+        kw = f" · 키워드: {p['keyword']}" if p["keyword"] else ""
+        lines.append(f"- {p['date']} · {p['title']}{kw}")
+    return "\n".join(lines)
 
 
 def skip_reason(text: str) -> str | None:
@@ -120,23 +253,31 @@ def load_inputs(research_arg: str | None, top_path: Path = TOP_PATH) -> tuple[di
 
 
 def build_user_prompt(kind: str, top: dict, research: str, today: str, research_path: Path,
-                      blog: str | None = None) -> str:
+                      blog: str | None = None, published: list[dict] | None = None) -> str:
     cands = json.dumps(top.get("top", [])[:CANDIDATES], ensure_ascii=False, indent=2)
     task = ("블로그 소개글 1편을 써라. 프론트매터의 date는 " + today
             + f", source_report는 {research_path.relative_to(ROOT) if research_path.is_relative_to(ROOT) else research_path}."
             + " 후보에 \"major\": true(대형 발표: 새 제품·새 모델 출시)가 있으면 그중 하나를 고른다."
             + " 본문은 700~1,100자로 짧게 쓴다."
-            + " 후보가 모두 사소하거나 일반인에게 '그래서 뭐?'인 소식이면 글을 쓰지 말고 첫 줄에 `SKIP: <사유 한 줄>`만 출력한다.")
+            + " 후보가 모두 사소하거나 일반인에게 '그래서 뭐?'인 소식이면 글을 쓰지 말고 첫 줄에 `SKIP: <사유 한 줄>`만 출력한다."
+            + " 이미 발행한 글과 같은 사건·같은 발표·같은 제품을 다룬 후보는 고르지 않는다. 남은 후보가 모두 그런 중복이면"
+            + f" 첫 줄에 `SKIP: {DUPLICATE_SKIP_REASON}`만 출력한다.")
     if kind == "instagram":
         task = "카드뉴스 1개를 써라. 아래 '같은 소식의 블로그 초안'과 같은 소식을 다루고, 예시·수치·비유는 블로그와 똑같이 쓴다."
         if blog:
             task += f"\n\n# 같은 소식의 블로그 초안 (이 글의 예시·수치를 그대로 쓴다. 여기 없는 수치를 새로 만들지 않는다)\n{blog}"
+    dedup = ""
+    if kind == "blog" and published:
+        dedup = ("\n\n# 이미 발행한 글 (같은 주제는 다시 쓰지 않는다)\n"
+                 "- 아래 글 중 하나와 같은 사건·같은 발표·같은 제품을 다루는 후보는 고르지 않는다. URL이 달라도 같은 소식이면 똑같이 제외한다.\n"
+                 "- 후보의 summary·url을 아래 제목·키워드와 비교해 판단한다. 단순히 같은 회사·같은 분야라는 이유만으로 제외하지는 않는다.\n"
+                 + published_block(published))
     return f"""{task}
 
 {FACT_RULE}
 
 # 후보 소식 (점수순, 이 중 1개만 고른다)
-{cands}
+{cands}{dedup}
 
 # 모니터 리포트 ({research_path.name})
 {research}"""
@@ -213,9 +354,11 @@ def front_value(md: str, key: str) -> str | None:
 
 
 @observe(name="generate-weekly-content", capture_input=False)  # 1회 실행 = 1 trace
-def run(top: dict, research_path: Path, today: str) -> dict:
+def run(top: dict, research_path: Path, today: str, posts: list[dict] | None = None) -> dict:
     import anthropic  # dry-run에서는 필요 없도록 지연 import
 
+    if posts is None:
+        posts = published_posts()
     research = research_path.read_text(encoding="utf-8")
     if TRACING_ENABLED:
         get_client().update_current_span(input={"research_file": research_path.name})
@@ -224,7 +367,7 @@ def run(top: dict, research_path: Path, today: str) -> dict:
 
     print("블로그 소개글 생성 중...")
     blog = generate_blog_post(client, agent_prompt("content-blog-writer"),
-                              build_user_prompt("blog", top, research, today, research_path))
+                              build_user_prompt("blog", top, research, today, research_path, published=posts))
     reason = skip_reason(blog)
     if reason is not None:
         # 글감 가치 낮음 판단: 파일을 만들지 않고 인스타 호출도 건너뛴다 (같은 소식이라 결과가 같다 + 비용 절감)
@@ -251,7 +394,8 @@ def run(top: dict, research_path: Path, today: str) -> dict:
 
     print("인스타그램 카드뉴스 생성 중...")
     insta = generate_instagram_post(client, agent_prompt("content-instagram-writer"),
-                                    build_user_prompt("instagram", top, research, today, research_path, blog_for_insta))
+                                    build_user_prompt("instagram", top, research, today, research_path, blog_for_insta,
+                                                      published=posts))
     if skip_reason(insta) is not None:
         print(f"인스타: SKIP 응답 — 저장하지 않음 ({skip_reason(insta)})")
         return result
@@ -273,11 +417,25 @@ def main(argv: list[str] | None = None) -> int:
 
     today = datetime.now(KST).strftime("%Y-%m-%d")
     top, research_path = load_inputs(args.research, args.top)
-    print(f"리서치 파일: {research_path} / 후보 {len(top.get('top', []))}개")
+    total = len(top.get("top") or [])
+    print(f"리서치 파일: {research_path} / 후보 {total}개")
+
+    # 후보를 고르기 전에, 이미 발행한 글(research/content/*-blog.md, content/blog/*.md)과
+    # 출처 URL이 같은 후보를 코드 레벨에서 먼저 뺀다.
+    posts = published_posts()
+    top, removed = filter_published(top, posts)
+    if removed:
+        print(f"이미 발행한 글과 같은 소식이라 제외한 후보 {len(removed)}개 (발행 글 {len(posts)}편 기준):")
+        for r in removed:
+            print(f"  - {r['title']} ({r['url']}) ↔ 발행 글 출처 {r['matched_url']}")
+        print(f"남은 후보 {len(top['top'])}개 / 전체 {total}개")
 
     if not top.get("top"):
-        reason = "글감급 후보 없음(규칙 기반 선별)" + (f" — {top['release_summary']}" if top.get("release_summary") else "")
-        print("이번 주는 글감급 소식이 없어 컨텐츠 생성을 건너뜁니다 (latest-top.json의 top이 비어 있음).")
+        if removed:
+            reason = DUPLICATE_SKIP_REASON
+        else:
+            reason = "글감급 후보 없음(규칙 기반 선별)" + (f" — {top['release_summary']}" if top.get("release_summary") else "")
+        print(f"이번 주는 컨텐츠 생성을 건너뜁니다: {reason}")
         if not args.dry_run:
             write_skip(today, reason)
         else:
@@ -287,9 +445,10 @@ def main(argv: list[str] | None = None) -> int:
     if args.dry_run:
         research = research_path.read_text(encoding="utf-8")
         system = agent_prompt("content-blog-writer")
-        user = build_user_prompt("blog", top, research, today, research_path)
+        user = build_user_prompt("blog", top, research, today, research_path, published=posts)
         print(f"\n=== system (content-blog-writer.md 본문, {len(system):,}자) ===\n{system[:600]}…")
         print(f"\n=== user ({len(user):,}자) ===\n{user[:1500]}…")
+        print(f"\n=== 프롬프트의 '이미 발행한 글' 목록 ===\n{published_block(posts) or '(없음)'}")
         if args.fake_blog:
             fake = args.fake_blog.read_text(encoding="utf-8")
             reason = skip_reason(fake)
@@ -297,7 +456,7 @@ def main(argv: list[str] | None = None) -> int:
                 print(f"\n=== 가짜 블로그 응답: SKIP 감지 → 블로그·인스타 파일 미생성, 인스타 호출 생략 ===\n"
                       f"Slack 보고 예정 문구: 이번 주는 글감 없음({reason})")
                 return 0
-            insta_user = build_user_prompt("instagram", top, research, today, research_path, fake)
+            insta_user = build_user_prompt("instagram", top, research, today, research_path, fake, published=posts)
             print(f"\n=== 가짜 블로그 응답: 정상 → 저장 예정 slug: {front_value(fake, 'slug')} ===")
             print(f"\n=== instagram user ({len(insta_user):,}자, 블로그 초안 포함) ===\n{insta_user[:700]}…")
         print(f"\n=== instagram system ({len(agent_prompt('content-instagram-writer')):,}자) 로드 OK ===")
@@ -306,7 +465,7 @@ def main(argv: list[str] | None = None) -> int:
     setup_tracing()  # Anthropic SDK 호출을 generation(모델/토큰/입출력)으로 자동 수집
     try:
         with propagate_attributes(tags=["claude-code-monitor", "daily-content"], metadata={"research_date": today}):
-            run(top, research_path, today)
+            run(top, research_path, today, posts)
     finally:
         flush()  # 짧게 끝나는 스크립트라 종료 전 전송 필수
     return 0
