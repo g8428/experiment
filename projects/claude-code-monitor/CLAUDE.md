@@ -7,9 +7,10 @@ Claude Code·AI 도구 관련 큰 소식(공식 발표, 새 스킬, 급상승 �
 
 왜 지금 구조가 됐는지(2026-10-14 v2 개편 배경, v1이 Remotion 영상 소식을 놓친 원인, v2.1 글감 선별 기준)는 `HANDOVER.md` 참고.
 
-## 현재 상태 (2026-11-27)
+## 현재 상태 (2026-11-30)
 
-- master에서 매주 월요일 돌고 있다(10-19 ~ 11-23 리포트).
+- **2026-11-30 중복 주제 제외 필터 추가** (사용자 요청 "제외하는 필터걸어줘"): 11-27에 쓴 GPT-6 단백질 설계 글이 11-30에 같은 기사로 또 생성됐다. `generate_content.py`가 후보를 고르기 전에 이미 발행한 글(`research/content/*-blog.md`, `content/blog/*.md`)의 출처 URL과 `norm_url`로 비교해 같은 소식 후보를 뺀다. URL이 달라도 같은 주제면 피하도록 최근 발행 글 8편(날짜·제목·main 키워드)을 프롬프트에 넣는다. 후보가 전부 걸러지면 `SKIP: 이번 주 새 글감 없음(모두 기존 발행 주제와 중복)`. 테스트 `tests/test_published_dedup.py`. 배경·검증은 HANDOVER.md "2026-11-30".
+- master에서 매주 월요일 돌고 있다(10-19 ~ 11-30 리포트).
 - **2026-11-27 워드프레스 자동 발행 추가** (사용자 요청 "이제 자동으로 수집해서 블로그 글 쓰는 거를 올려봐"):
   - 블로그 초안을 워드프레스(`earninsu.wordpress.com`, '청년 권씨의 재테크')에 **공개(publish)** 로 올린다. 사용자가 2026-11-27에 "바로 공개하고"라고 정했다(내 제안 기본값은 초안이었는데 사용자가 공개를 택함. `--status draft`는 수동용으로 남아 있다).
   - 업로드는 워크플로가 아니라 **Pickle 예약 액션**(`📮 주간 블로그 글 워드프레스 발행`, 월 19:00 / 화 08:00 KST)이 한다. GitHub App에 `workflows` 권한이 없어 워크플로 파일(스텝 추가)도, 저장소 시크릿(`WORDPRESS_ACCESS_TOKEN`) 등록도 이 환경에서 할 수 없어서다 → 사용자가 아무것도 하지 않아도 되는 쪽으로 정했다.
@@ -43,6 +44,8 @@ Claude Code·AI 도구 관련 큰 소식(공식 발표, 새 스킬, 급상승 �
     → research/state/latest-top.json, research/state/claude-code-monitor.json
     → 월요일엔 "주간 키워드 감시 리스트 점검" 섹션 추가
   generate_content.py   (글감급 후보가 없으면 건너뜀)
+    → 이미 발행한 글과 출처 URL이 같은 후보는 먼저 제외(norm_url 비교) · 최근 발행 글 8편은 프롬프트에 넣어 같은 주제 회피
+    → 후보가 전부 중복이면 SKIP: 이번 주 새 글감 없음(모두 기존 발행 주제와 중복)
     → 규칙: .claude/agents/content-blog-writer.md / content-instagram-writer.md 본문을 그대로 사용
     → content/blog/YYYY-MM-DD-{slug}.md, content/instagram/YYYY-MM-DD-instagram.md  (커밋 안 함)
     → 블로그 응답이 `SKIP: 사유`면 파일 없이 content/YYYY-MM-DD-skip.txt만 남기고 인스타 호출 생략

@@ -311,3 +311,26 @@ GPT Terra: 확인해 보니 실제 공개된 건 GPT-5.6 Terra(2026-07)다. 파�
 
 **남은 것**
 - 워크플로(Actions) 안에서는 이미지 생성(`images`)을 못 쓴다. 이미지가 붙는 것은 Pickle 예약 액션이 이미지를 만들어 `--image`로 넘길 때다.
+
+### 2026-11-30 — 이미 발행한 주제를 다시 쓰지 않게 (중복 주제 제외 필터)
+
+**계기**
+- 사용자 요청: "제외하는 필터걸어줘". 2026-11-27에 발행한 `GPT-6, 단백질까지 설계한다고요?`(출처 `https://openai.com/index/gpt-6-models-demonstrate-intrinsic-protein-design-capabilities`)가 2026-11-30 실행에서 같은 기사(1위, 76.7점)로 다시 뽑혀 `research/content/2026-11-30-blog.md`에 거의 같은 글이 또 생성됐다.
+- 원인: `monitor.py`의 7일 수집 창과 상태 파일은 "이번 주에 새로 본 소식"만 보므로, 3일 뒤 같은 기사가 다시 화제가 되면 그대로 후보 1위가 된다. `generate_content.py`에는 발행 이력을 보는 코드가 아예 없었다(워드프레스 중복 방지는 슬러그·제목이 같아야 걸러서 다른 제목의 이번 글은 통과했다).
+
+**바꾼 것 (`generate_content.py`)**
+- 후보를 고르기 전에 **발행 이력과 출처 URL을 비교해 코드 레벨에서 뺀다**. 대상은 `research/content/*-blog.md`(워크플로가 커밋하는 발행 사본)와 `content/blog/*.md`(생성 원본).
+  - URL 비교는 `monitor.py`의 `norm_url`과 같은 규칙(프로토콜·www./m.·#조각·추적 파라미터·끝 슬래시 제거, 소문자). 후보의 `url`·`discussion_url`·`id`(=`feed:<url>`)를 본다. 끝 슬래시만 다르거나 HN 토론 주소만 같아도 같은 소식으로 잡힌다.
+  - 경로 없는 사이트 주소(`https://github.com` 등)는 오탐이라 비교에서 뺀다.
+- 프롬프트에도 **최근 발행 글 8편의 날짜·제목·main 키워드**와 "같은 사건·같은 발표·같은 제품은 고르지 않는다" 규칙을 넣어 이중 방어한다(URL이 달라도 같은 주제인 경우). 같은 기사를 쓴 다른 날짜의 글은 한 줄로 합쳐 최신 글만 보여준다.
+- 후보가 전부 걸러지면 `SKIP: 이번 주 새 글감 없음(모두 기존 발행 주제와 중복)`으로 끝내고 `content/{날짜}-skip.txt`에 같은 사유를 남긴다(Slack은 "이번 주는 글감 없음(사유)"로 보고). dry-run은 파일을 쓰지 않는다.
+- 실행 로그에 뺀 후보와 맞닿은 발행 글 출처를 찍는다(`이미 발행한 글과 같은 소식이라 제외한 후보 N개`).
+
+**검증 (2026-11-30, 로컬)**
+- 단위 테스트 `projects/claude-code-monitor/tests/test_published_dedup.py` 10개: URL 정규화, 발행 글 파싱(프론트매터 없는 글은 H1), 사본·같은 기사 합치기, url/토론 URL 매칭, 전부 중복일 때 SKIP, `--dry-run` 엔드투엔드(전부 중복 → SKIP, 2위 승격).
+- `python3 -m pytest projects/claude-code-monitor/tests -q` 10 passed, `python3 -m pytest -q --ignore=projects/deepcoin_bot` 21 passed, `python3 -m unittest projects/claude-code-monitor/test_publish_wordpress.py` 11 OK. (`projects/deepcoin_bot` 테스트는 이 환경에 pandas가 없어 수집 단계에서 실패 — 이번 변경과 무관)
+- 실제 `research/state/latest-top.json`으로 `--dry-run`: 후보 10개 중 1위 GPT-6만 제외(`openai.com/index/gpt-6-…` = 발행 글 11-27 출처) → 2위 `DozenTwelve/Papermorph`부터 5개가 프롬프트에 들어간다.
+
+**남은 것**
+- 2026-11-30에 이미 생성된 `research/content/2026-11-30-blog.md`(중복 글)는 이 작업에서 건드리지 않았다. 19:00 발행 예약이 그대로 돌면 중복 글이 블로그에 올라간다(슬러그가 달라 워드프레스 중복 방지에도 안 걸림) — 별도 처리 필요.
+- 제목·키워드만 비슷하고 출처 URL이 다른 소식은 코드가 아니라 프롬프트 규칙에 기댄다. 같은 주제가 반복되면 발행 글의 `keywords.main`을 후보 제목·요약과 비교하는 규칙을 추가할 수 있다.
