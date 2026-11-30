@@ -83,7 +83,8 @@ FACT_RULE = """# 이번 작업의 사실 범위
 # monitor.py의 7일 수집 창은 지나도, latest-top.json에는 다시 올라올 수 있어서 발행 이력과 비교해 거른다.
 # research/content/*-blog.md = 워크플로가 커밋하는 발행 사본, content/blog/*.md = 생성 원본
 PUBLISHED_DIRS = (RESEARCH_CONTENT_DIR, BLOG_DIR)
-DUPLICATE_SKIP_REASON = "이번 주 새 글감 없음(모두 기존 발행 주제와 중복)"
+DUPLICATE_SKIP_REASON = "이번 주 새 글감 없음(모두 기존 발행 주제와 중복)"  # 에이전트 SKIP 줄·로그
+DUPLICATE_SKIP_SHORT = "모두 기존 발행 주제와 중복"  # skip 파일 → Slack "이번 주는 글감 없음(…)"
 POST_DATE_RE = re.compile(r"^(\d{4}-\d{2}-\d{2})-")
 URL_IN_TEXT_RE = re.compile(r"https?://[^\s\)\]\"'<>]+")
 # monitor.py의 URL_TRACKING_RE·norm_url과 같은 규칙 (같은 기사의 표기 차이만 지운다)
@@ -432,10 +433,11 @@ def main(argv: list[str] | None = None) -> int:
 
     if not top.get("top"):
         if removed:
-            reason = DUPLICATE_SKIP_REASON
+            reason = DUPLICATE_SKIP_SHORT
+            print(f"이번 주는 컨텐츠 생성을 건너뜁니다: SKIP: {DUPLICATE_SKIP_REASON}")
         else:
             reason = "글감급 후보 없음(규칙 기반 선별)" + (f" — {top['release_summary']}" if top.get("release_summary") else "")
-        print(f"이번 주는 컨텐츠 생성을 건너뜁니다: {reason}")
+            print(f"이번 주는 컨텐츠 생성을 건너뜁니다: {reason}")
         if not args.dry_run:
             write_skip(today, reason)
         else:
