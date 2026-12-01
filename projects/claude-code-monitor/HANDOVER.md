@@ -373,3 +373,34 @@ GPT Terra: 확인해 보니 실제 공개된 건 GPT-5.6 Terra(2026-07)다. 파�
 **남은 것**
 - 사용자가 `.github/workflows/` 두 파일을 반영해야 카드 렌더·Slack 미리보기·자동 게시가 돈다(패치·붙여 넣기 내용은 `docs/ig-cards-v3-workflow.md`).
 - Slack 봇 스코프(`files:write`, `reactions:read`, `channels:history`/`groups:history`) 추가 후 앱 재설치.
+
+### 2026-12-01 (2) — 블로그 글 가이드: 고정 틀을 풀고 '사람이 쓴 글' 규칙으로 (PR #17)
+
+**계기**
+- 사용자: "블로그글도 지금 가이드에서 좀 더 실제 블로그 같이 바꿀 수 있나?" → 개선안 4가지를 제시했고 "고쳐봐봐"로 승인.
+- 11-27·11-30 두 글을 나란히 놓으니 섹션 7개 순서, 질문형 소제목 3개, `마케터/자영업자/직장인` 3줄이 동일했고, 한 문단에서 `~했습니다`·`~해요`가 섞였으며, 도입이 "이번 주 가장 많이 회자됐어요" 같은 기사 요약투였다. 가이드가 고정 틀을 강제한 결과다.
+
+**정한 것 (왜 이렇게)**
+- **분량은 700~1,100자 → 1,200~1,500자로 올렸다.** 10-27에 "너무 길다"는 피드백으로 줄였던 것을 되돌리는 결정이라 근거를 남긴다: 애드센스 체류시간과 검색 노출에는 짧은 요약문보다 읽을 거리가 있는 글이 유리하고, 틀을 푼 만큼 장면·반응·비교를 넣을 자리가 필요하다. 길이를 늘리는 대신 "같은 말 두 번 금지"와 "섹션 곁가지 삭제"는 그대로 뒀다.
+- **`한 줄 결론`·`자주 묻는 질문`은 선택으로 내렸다.** 빈칸을 채우려고 쓰는 문단이 가장 'AI 요약문'처럼 보였다. 넣을 내용이 없으면 빼는 쪽을 기본으로 정했다.
+- **말투는 `~해요`체 하나.** 섞이면 사람이 쓴 글이 아니라 보고서처럼 읽힌다(인스타 v3에서 이미 같은 원칙을 적용했다).
+- **실제 반응은 지어내지 않는다.** `experience:`가 없을 때 인용할 재료가 없으면 지어내는 대신 문단을 빼도록 했다. 재료를 주기 위해 모니터가 HN 댓글을 발췌해 넘긴다(아래).
+- 10-14에 정한 "직업별 예시 수치는 '예를 들어'로 시작" 규칙은 폐기하지 않고, 직업 3줄 나열을 없앤 자리에 그대로 적용했다.
+
+**바꾼 것**
+- `.claude/agents/content-blog-writer.md`: 4장 구성을 도입 1문단 + 소제목 2~3개 + 주의 + 출처로 다시 썼고, 4-1(말투)·4-2(리듬)·4-3(구체성)·4-4(사람 시선)를 새로 넣었다. 1장 문장 길이, 3장 존댓말, 5장 FAQ, 6장 사실 소스(`hn_comments`·`experience`), 7장 프론트매터(`experience`), 9장 체크리스트를 맞춰 고쳤다.
+- `generate_content.py`: `build_user_prompt()`의 "본문은 700~1,100자로 짧게 쓴다" 하드코딩을 새 기준으로 바꾸고, `FACT_RULE`에 `hn_comments`(인용만, 원문 뜻 유지)와 "이번 호출에는 experience가 없다"를 넣었다.
+- `monitor.py`: `enrich_hn_comments()` 추가 — 상위 `hn_comment_candidates`(기본 3)개 후보에 HN 최상위 댓글을 `hn_comment_max`(3)개까지 발췌해 `hn_comments`·`hn_story_url`로 붙인다. 후보에 토론 링크가 없으면 같은 URL의 스토리를 Algolia `restrictSearchableAttributes=url`로 찾아 잇는다. HTML은 평문으로, 20자 미만 댓글은 버린다. 실패한 후보는 건너뛰고 상태표에만 남긴다(리포트·워크플로를 죽이지 않는다). `top_json` 키에 `hn_comments`·`hn_story_url` 추가.
+- `config.json`: `community.hn_comment_candidates`·`hn_comment_max`·`hn_comment_chars`(180) + 설명.
+- `CLAUDE.md` 요약표 갱신, `tests/test_hn_comments.py`(신규 4개) 추가.
+
+**검증 (2026-12-01, 로컬)**
+- `pytest projects/claude-code-monitor -q` → **85 passed**(기존 81 + HN 댓글 4).
+- `python3 -m unittest projects/claude-code-monitor/test_publish_wordpress.py` → 11 OK.
+- `generate_content.py --dry-run` → exit 0. user 프롬프트에 "본문은 1,200~1,500자로 쓴다", `hn_comments`·`experience` 규칙이 실제로 들어가는 것을 확인.
+- `monitor.py --dry-run --fixtures` 7종 전부 exit 0. fixture에 HN 댓글 응답이 없으면 후보별로 건너뛰고(런타임 오류 없음) 리포트·상태표는 그대로 나온다.
+- 실제 네트워크 확인: 11-30 `latest-top.json` 상위 후보 3개에 돌려 2개 후보에 댓글 발췌가 붙었다(GPT-6 스토리 3개, `google/elephant-goldfish-model` — 토론 링크가 없던 GitHub 레포를 URL로 찾아 연결). Papermorph는 HN 스토리가 없어 건너뜀.
+
+**확인 못 한 것**
+- 실제 Anthropic 호출로 새 가이드가 1,200~1,500자·해요체 글을 쓰는지 — 이 환경에 API 키가 없어 프롬프트까지만 확인했다. 다음 정기 실행(월 09:00) 결과가 첫 표본이다.
+- HN 댓글 발췌가 붙은 후보가 실제로 블로그 글감으로 뽑히는지 — 댓글은 후보 3개에만 붙고, 그 주 1위가 대형 발표가 아니면 인용 재료 없이 글이 나간다(가이드대로 반응 문단을 뺀다).
