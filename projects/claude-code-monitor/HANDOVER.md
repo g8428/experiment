@@ -334,3 +334,42 @@ GPT Terra: 확인해 보니 실제 공개된 건 GPT-5.6 Terra(2026-07)다. 파�
 **남은 것**
 - 2026-11-30에 이미 생성된 `research/content/2026-11-30-blog.md`(중복 글)는 이 작업에서 건드리지 않았다. 19:00 발행 예약이 그대로 돌면 중복 글이 블로그에 올라간다(슬러그가 달라 워드프레스 중복 방지에도 안 걸림) — 별도 처리 필요.
 - 제목·키워드만 비슷하고 출처 URL이 다른 소식은 코드가 아니라 프롬프트 규칙에 기댄다. 같은 주제가 반복되면 발행 글의 `keywords.main`을 후보 제목·요약과 비교하는 규칙을 추가할 수 있다.
+
+### 2026-12-01 — 인스타 카드뉴스 v3를 master에 통합 (PR #11 + #12 + v3 문법)
+
+**계기**
+- 사용자 요청: "카드뉴스 변경점은 확인했고 깃허브 반영해줘". 2026-11-30에 승인한 v3 초안(`instagram-cardnews-preview/out-2026-11-30-papermorph-v3/`, `render_papermorph_v3.py`, `sample-2026-11-30-papermorph-v3.json`)은 작업 환경에만 있었고 레포에는 없었다.
+- 열려 있던 PR #11(`claude/cc-monitor-instagram-aggro`, 대화체·보고서체 차단 검증)과 #12(`claude-code-monitor/ig-autopost-v2`, RSS 수집·Playwright 렌더·Slack ✅ 승인 게시)는 둘 다 master와 충돌(`CONFLICTING`, merge base 없음)이었고 서로 설계가 달랐다.
+
+**정한 것 (왜 이 조합인가)**
+- **게시 파이프라인은 PR #12 설계를 따른다**: `news_collect.py`(AI 뉴스 RSS → `research/ai-news-{날짜}.md`) → 카드 JSON → 렌더 → Slack 미리보기 + `ig-run:` 표식 → 오너 ✅ → `ig_publish.py`가 `ig-media`(orphan) 브랜치에 JPEG를 올리고 Graph API 캐러셀 게시. 승인 전 이미지는 커밋하지 않는다는 원칙도 그대로다.
+- **검증 로직은 PR #11의 것을 v3에 맞춰 이식**: `~했다/…습니다` 보고서체 차단 + 규격 위반 시 1회 교정 요청. 다만 판정 방식을 바꿨다 — PR #11은 정규식 `[가-힣]{1,8}다(?=공백|문장부호|끝)`로 문장 어디서든 잡았는데, `가다 보면`·`였다면` 같은 연결형을 오탐할 수 있었다. 지금은 `cards/schema.py`의 `report_style_hits()`가 문장부호·줄바꿈으로 나눈 **각 문장의 마지막 낱말**만 본다.
+- **렌더러는 Playwright(HTML) 대신 Pillow로 v3를 그대로 옮겼다**(`cards/render.py`). v3는 사용자가 픽셀 단위로 확인한 결과물이라 재현이 목표였고, 브라우저 설치(Playwright chromium) 없이 도는 편이 Actions에서 가볍다. 폰트는 Noto Sans KR(OFL) 가변폰트를 `cards/assets/`에 한 번 내려받아 캐시한다(`IG_FONT_PATH`로 대체 가능, gitignore).
+- **이미지 수집은 PR #12의 `cards/images.py`를 그대로 재사용**하되, 카드 스펙이 파일 경로 대신 이미지 스펙(`{"kind": "official_og", "url": ...}`)을 받도록 `resolve()`를 추가했다. 순서는 공식 발표 og:image → Wikimedia(CC·퍼블릭 도메인만, 작성자·라이선스 표기) → AI 생성, 언론사 기사 사진 금지.
+- **인스타 입력은 블로그가 아니다**(PR #12 설계). 블로그가 `SKIP`이어도 인스타는 AI 뉴스로 계속 만들고, 인스타 생성이 실패해도 `instagram_error`만 남기고 research 커밋·Slack 보고는 진행한다(PR #11 방식 — 워크플로를 죽이지 않는다).
+- v3 JSON은 6장을 기본으로 하되 본문 3~4장을 허용하고, 페이지 번호는 장수에 맞춰 계산한다.
+
+**바꾼 것**
+- `.claude/agents/content-instagram-writer.md`: v3 문법으로 다시 씀 — 칩 + 흰 제목 2줄(각 14자), 본문 3~4장(shot/shelf/bleed), `body_highlight` 한 곳만(노랑 한 색), **현실 체크 장 필수**, 대화체 3~4줄, 이미지 스펙 규칙, 금지어·이모지·가짜 UI 금지, 출력 JSON 고정 스키마.
+- `cards/schema.py`(신규): v3 스펙 검증(표지 2줄·칩·본문 45~190자·강조어 위치·이미지 스펙·해시태그), 말투·금지어 검사, `to_markdown()`, `full_caption()`.
+- `cards/render.py`(신규): v3 렌더러. `01.jpg`~`06.jpg` + `card.json` + `contact-sheet.jpg` 출력(v3 TOTAL은 장수에 따라).
+- `cards/images.py`(신규, PR #12에서 가져와 `resolve()` 추가), `cards/sample-v3.json`(신규).
+- `generate_content.py`: 인스타를 JSON 경로로 교체(검증+1회 교정), 입력을 `ai-news`로, 저장을 `research/content/{날짜}-instagram.json`(커밋) + `content/instagram/{날짜}-instagram.md`(Slack용)로. 블로그 SKIP이 인스타를 막지 않게 바꿈. `published_posts()` 기본값이 임포트 시점 경로에 고정돼 있던 버그도 고쳤다(`test_dry_run_promotes_next_candidate` 실패 원인).
+- `news_collect.py`·`ig_publish.py`·`ig_whoami.py`(신규, PR #12), `slack_notify.py`(카드 미리보기 + `ig-run:` 표식, 업로드 실패는 워크플로를 실패시키지 않음).
+- `.gitignore`: `cards/out/`(승인 전 이미지)·`cards/assets/`(폰트 캐시).
+- `docs/ig-cards-v3-workflow.md`·`docs/ig-cards-v3-workflow.patch`: **워크플로 파일은 이 환경에서 푸시할 수 없어**(GitHub App `workflows` 권한 없음 — 실제로 거부되는 것을 확인) 붙여 넣을 내용을 문서로 남겼다.
+
+**검증 (2026-12-01, 로컬 — 네트워크·API 없이)**
+- **스타일 보존**: 승인된 v3 샘플을 새 렌더러로 다시 뽑아 `out-2026-11-30-papermorph-v3/01~06.jpg`와 픽셀 비교 → 6장 모두 평균 차이 0.00, 최대 차이 0 (완전 동일). 즉 이전에 보여준 카드와 같은 결과가 나온다.
+- 이미지 스펙 경로 확인: `cards/sample-v3.json`을 실제 렌더 → `repo_og`(GitHub og:image) 수집 성공, AI 이미지는 `OPENAI_API_KEY`가 없어 단색 배경으로 폴백(경고 출력). 6장 + card.json + contact-sheet 생성 확인.
+- 테스트: `python3 -m pytest projects/claude-code-monitor/tests -q` → **81 passed**(기존 21 + 스키마 29 + 렌더 3 + 인스타 경로 8 + ig_publish 11 + 뉴스 9 등), `python3 -m unittest projects/claude-code-monitor/test_publish_wordpress.py` 11 OK.
+- 워크플로 패치: `git apply --check` 통과 + 적용 후 YAML 파싱 확인(카드 렌더 스텝 10개, 게시 워크플로 6스텝).
+
+**확인 못 한 것**
+- 실제 Anthropic 호출로 v3 JSON이 나오는 것 — 이 환경에 API 키가 없어 가짜 응답으로만 검증했다(`tests/test_generate_instagram.py`). 다음 정기 실행(월 09:00) 또는 수동 dispatch로 확인해야 한다.
+- 실제 인스타 게시(Graph API) — `IG_ACCESS_TOKEN`·`IG_USER_ID`가 없고, 워크플로도 아직 반영 전이다.
+- `news_collect.py`의 피드 목록 — 이 환경에서 외부 RSS를 모두 열어 보지 못했다. 실패한 피드는 리포트에 `실패(...)`로 남고 나머지로 진행한다.
+
+**남은 것**
+- 사용자가 `.github/workflows/` 두 파일을 반영해야 카드 렌더·Slack 미리보기·자동 게시가 돈다(패치·붙여 넣기 내용은 `docs/ig-cards-v3-workflow.md`).
+- Slack 봇 스코프(`files:write`, `reactions:read`, `channels:history`/`groups:history`) 추가 후 앱 재설치.

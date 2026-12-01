@@ -1,0 +1,143 @@
+diff --git a/.github/workflows/claude-code-ig-publish.yml b/.github/workflows/claude-code-ig-publish.yml
+new file mode 100644
+index 0000000..4e9e131
+--- /dev/null
++++ b/.github/workflows/claude-code-ig-publish.yml
+@@ -0,0 +1,58 @@
++name: 인스타 카드 게시 (Slack 오너 ✅ 승인 후)
++
++on:
++  schedule:
++    # 월·화 매시 정각: Slack에서 오너가 ✅를 달았는지 확인
++    - cron: '0 * * * 1,2'
++  workflow_dispatch:
++
++concurrency:
++  group: claude-code-ig-publish
++  cancel-in-progress: false
++
++jobs:
++  publish:
++    runs-on: ubuntu-latest
++    timeout-minutes: 20
++    permissions:
++      contents: write  # ig-media 브랜치 푸시 (승인 후에만)
++      actions: read    # 월요일 실행의 ig-cards 아티팩트 다운로드
++
++    env:
++      SLACK_BOT_TOKEN: ${{ secrets.SLACK_BOT_STAFF1_TOKEN }}
++      SLACK_CHANNEL_ID: ${{ secrets.SLACK_CHANNEL_ID }}
++      SLACK_OWNER_USER_ID: ${{ secrets.SLACK_OWNER_USER_ID }}
++
++    steps:
++      - name: 코드 체크아웃
++        uses: actions/checkout@v5
++
++      - name: Python 3.11 설정
++        uses: actions/setup-python@v6
++        with:
++          python-version: '3.11'
++
++      - name: 패키지 설치
++        run: pip install requests pillow
++
++      - name: 승인 확인 (Slack만 조회, 게시 없음)
++        id: check
++        run: python projects/claude-code-monitor/ig_publish.py --check
++
++      - name: 카드 아티팩트 다운로드
++        if: steps.check.outputs.approved == 'true'
++        uses: actions/download-artifact@v4
++        with:
++          name: ig-cards
++          path: ig-cards
++          run-id: ${{ steps.check.outputs.run_id }}
++          github-token: ${{ secrets.GITHUB_TOKEN }}
++
++      - name: 인스타 게시
++        if: steps.check.outputs.approved == 'true'
++        env:
++          IG_ACCESS_TOKEN: ${{ secrets.IG_ACCESS_TOKEN }}
++          IG_USER_ID: ${{ secrets.IG_USER_ID }}
++          GITHUB_REPOSITORY: ${{ github.repository }}
++          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
++        run: python projects/claude-code-monitor/ig_publish.py --cards-dir ig-cards
+diff --git a/.github/workflows/claude-code-monitor.yml b/.github/workflows/claude-code-monitor.yml
+index 15f7f9d..4d9daa2 100644
+--- a/.github/workflows/claude-code-monitor.yml
++++ b/.github/workflows/claude-code-monitor.yml
+@@ -23,7 +23,7 @@ concurrency:
+ jobs:
+   monitor-and-generate:
+     runs-on: ubuntu-latest
+-    timeout-minutes: 30
++    timeout-minutes: 45
+     permissions:
+       contents: write  # 결과 파일 커밋용
+ 
+@@ -38,7 +38,7 @@ jobs:
+           cache: 'pip'
+ 
+       - name: 패키지 설치
+-        run: pip install requests anthropic "langfuse>=4,<5" opentelemetry-instrumentation-anthropic
++        run: pip install requests anthropic "langfuse>=4,<5" opentelemetry-instrumentation-anthropic pillow feedparser
+ 
+       - name: 소식 수집 (공식·GitHub·커뮤니티)
+         env:
+@@ -46,6 +46,11 @@ jobs:
+         # 소스 일부가 실패해도 리포트에 '수집 실패'로 적고 계속 진행한다 (monitor.py가 0으로 종료)
+         run: python projects/claude-code-monitor/monitor.py ${{ inputs.watchlist && '--watchlist' || '' }}
+ 
++      - name: AI 뉴스 수집 (인스타 카드 입력, RSS)
++        if: ${{ !inputs.skip_content }}
++        continue-on-error: true  # 실패해도 블로그 흐름은 계속 (인스타는 Claude Code 리서치로 대체)
++        run: python projects/claude-code-monitor/news_collect.py
++
+       - name: 블로그 + 인스타 컨텐츠 생성
+         if: ${{ !inputs.skip_content }}
+         env:
+@@ -58,14 +63,35 @@ jobs:
+           LANGFUSE_RELEASE: ${{ github.sha }}
+         run: python projects/claude-code-monitor/generate_content.py
+ 
++      - name: 카드뉴스 v3 이미지 수집 + 렌더 (cards/out, 커밋하지 않음)
++        if: ${{ !inputs.skip_content }}
++        continue-on-error: true  # 렌더 실패가 research 커밋·Slack 보고를 막지 않게
++        env:
++          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
++          OPENAI_IMAGE_MODEL: ${{ secrets.OPENAI_IMAGE_MODEL }}
++          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
++        run: python projects/claude-code-monitor/cards/render.py
++
++      - name: 카드 아티팩트 업로드 (승인 후 게시용, 7일 보관)
++        if: ${{ !inputs.skip_content }}
++        uses: actions/upload-artifact@v4
++        with:
++          name: ig-cards
++          path: |
++            projects/claude-code-monitor/cards/out/*.jpg
++            projects/claude-code-monitor/cards/out/card.json
++          retention-days: 7
++          if-no-files-found: warn
++
+       - name: 결과 파일 커밋 & 푸시
+-        # research/ = 리포트 + research/state/(중복 제거·스타 이력 상태). 상태를 커밋해야 다음 실행이 '새 소식'을 구분한다.
++        # research/ = 리포트 + research/state/(중복 제거·스타 이력 상태) + ai-news + 카드 JSON 스펙.
++        # 상태를 커밋해야 다음 실행이 '새 소식'을 구분한다.
+         run: |
+           git config user.name "github-actions[bot]"
+           git config user.email "github-actions[bot]@users.noreply.github.com"
+           git add research/
+           git diff --staged --quiet && exit 0
+-          git commit -m "chore: Claude Code 트렌드 리포트 자동 생성 $(TZ=Asia/Seoul date +%Y-%m-%d)"
++          git commit -m "chore: Claude Code 트렌드·AI 뉴스 리포트 자동 생성 $(TZ=Asia/Seoul date +%Y-%m-%d)"
+           git pull --rebase
+           git push
+ 
+@@ -75,5 +101,6 @@ jobs:
+           SLACK_BOT_TOKEN: ${{ secrets.SLACK_BOT_STAFF1_TOKEN }}
+           SLACK_CHANNEL_ID: ${{ secrets.SLACK_CHANNEL_ID }}
+           JOB_STATUS: ${{ job.status }}
++          GITHUB_RUN_ID: ${{ github.run_id }}
+           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+         run: python projects/claude-code-monitor/slack_notify.py
