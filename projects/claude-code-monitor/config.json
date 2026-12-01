@@ -67,6 +67,10 @@
     "hn_major_keywords": ["claude", "openai", "chatgpt", "gpt", "gemini"],
     "hn_major_min_points": 300,
     "_hn_major": "업계 키워드는 글이 너무 많아서 hn_major_min_points 이상만 본다. 이 점수를 넘은 글은 출처가 hackernews_major가 되고, 제목이 대형 발표 패턴에 맞으면 대형 발표로 친다",
+ "hn_comment_candidates": 3,
+ "hn_comment_max": 3,
+ "hn_comment_chars": 180,
+ "_hn_comments": "2026-12-01 추가. 상위 후보 N개에 해커뉴스 실제 댓글을 hn_comment_max개까지 발췌해 latest-top.json의 hn_comments로 넘긴다(블로그의 '실제 반응' 인용 재료). 후보에 토론 링크가 없으면 같은 URL의 스토리를 Algolia에서 찾아본다. 늘리면 실행 때 Algolia 호출이 그만큼 늘어난다",
     "surge_ratio": 2.0,
     "surge_min_count": 5
   },
