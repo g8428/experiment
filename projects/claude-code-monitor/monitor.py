@@ -548,6 +548,88 @@ def enrich_majors(f: Fetcher, cfg: dict, top: list[dict]):
     return None, ok, "; ".join(notes) or f"대형 발표 {len(majors)}개"
 
 
+# ─── 해커뉴스 댓글 발췌 (블로그의 '실제 반응' 재료) ───────────────────────────
+# 2026-12-01: 블로그 가이드가 '해커뉴스·커뮤니티 실제 반응 1~2줄 인용'을 요구하게 됐다. 리포트에는 포인트·댓글 수만
+# 있고 댓글 내용은 없어서 글쓴이가 인용할 재료가 없었다(결국 지어내거나 빼야 했다). 상위 후보에만, 실패해도 그냥 넘어간다.
+HN_ITEM_URL = "https://hn.algolia.com/api/v1/items/{}"
+HN_SEARCH_URL = "https://hn.algolia.com/api/v1/search"
+
+
+def hn_obj_id(url: str | None) -> str | None:
+    """HN 토론 URL(news.ycombinator.com/item?id=N)에서 스토리 번호를 꺼낸다."""
+    m = re.search(r"news\.ycombinator\.com/item\?id=(\d+)", url or "")
+    return m.group(1) if m else None
+
+
+def hn_plain(raw: str, n: int) -> str:
+    """HN 댓글 HTML을 한 줄 평문으로. 링크는 글자만 남기고 <p>는 띄어쓰기로 바꾼다."""
+    txt = re.sub(r"</?p>", " ", raw or "")
+    txt = re.sub(r"<[^>]+>", "", txt)
+    return one_line(html.unescape(txt), n)
+
+
+def find_hn_story(f: Fetcher, item: dict) -> tuple[str, int] | None:
+    """토론 링크가 없는 후보(레포·공식 발표)를 같은 URL의 HN 스토리와 잇는다."""
+    url = norm_url(item.get("url") or "")
+    if "/" not in url:
+        return None
+    data = f.get(f"hnfind::{url}", HN_SEARCH_URL,
+                 {"query": url, "tags": "story", "restrictSearchableAttributes": "url", "hitsPerPage": 5})
+    for h in data.get("hits") or []:
+        if norm_url(h.get("url")) == url:
+            return str(h.get("objectID")), int(h.get("num_comments") or 0)
+    return None
+
+
+def hn_comments(f: Fetcher, story_id: str, max_n: int, chars: int) -> list[dict]:
+    """스토리의 최상위 댓글 중 내용 있는 것 max_n개. [{'text','author','url'}]"""
+    data = f.get(f"hncomments::{story_id}", HN_ITEM_URL.format(story_id))
+    out = []
+    for ch in data.get("children") or []:
+        if ch.get("type") != "comment" or not (ch.get("text") or "").strip():
+            continue
+        text = hn_plain(ch["text"], chars)
+        if len(text) < 20:  # "+1", "thanks" 같은 빈 댓글은 인용거리가 아니다
+            continue
+        out.append({"text": text, "author": ch.get("author") or "",
+                    "url": HN_STORY_URL.format(ch.get("id"))})
+        if len(out) >= max_n:
+            break
+    return out
+
+
+def enrich_hn_comments(f: Fetcher, cfg: dict, top: list[dict]):
+    """상위 후보에 HN 실제 댓글 2~3개를 붙인다(latest-top.json의 hn_comments → 블로그 인용 재료).
+    한 후보가 실패해도 나머지는 계속하고, 실패는 리포트 상태표에만 남긴다."""
+    cm = cfg["community"]
+    limit = int(cm.get("hn_comment_candidates", 3))
+    max_n = int(cm.get("hn_comment_max", 3))
+    chars = int(cm.get("hn_comment_chars", 180))
+    found, skipped = 0, 0
+    for it in top[:limit]:
+        sid = hn_obj_id(it.get("discussion_url"))
+        try:
+            if not sid:
+                hit = find_hn_story(f, it)
+                if not hit:
+                    skipped += 1
+                    continue
+                sid = hit[0]
+            comments = hn_comments(f, sid, max_n, chars)
+        except Exception as e:
+            print(f"  [건너뜀] HN 댓글({one_line(it['title'], 25)}): {type(e).__name__}", file=sys.stderr)
+            skipped += 1
+            continue
+        if comments:
+            it["hn_comments"] = comments
+            it["hn_story_url"] = HN_STORY_URL.format(sid)
+            found += 1
+        else:
+            skipped += 1
+    note = f"{found}개 후보에 댓글 발췌" + (f" (건너뜀 {skipped})" if skipped else "")
+    return None, found, note
+
+
 def parse_feed_date(s: str) -> datetime | None:
     if not s:
         return None
@@ -1223,6 +1305,7 @@ def main(argv: list[str] | None = None) -> int:
     evaluated = evaluate(items, state, cfg, now, baseline)
     top, dropped = select_top(evaluated, cfg)
     run.source("major_detail", "대형 발표 원문·국내 기사", enrich_majors, f, cfg, top)
+    run.source("hn_comments", "해커뉴스 댓글 발췌", enrich_hn_comments, f, cfg, top)
     heads = pick_headline(top, cfg)
     surges = keyword_surges(counts, state, cfg)
     if watch:
@@ -1241,7 +1324,7 @@ def main(argv: list[str] | None = None) -> int:
                                         "star_delta_7d", "mentions", "score", "importance", "reasons", "value",
                                         "value_reasons", "needs_check", "watch_hits", "published_at", "versions",
                                         "first_seen", "sources", "resurfaced", "major", "kr_news", "detail",
-                                        "points", "comments", "discussion_url")}
+                                        "points", "comments", "discussion_url", "hn_comments", "hn_story_url")}
                 for t in top],
     }
 

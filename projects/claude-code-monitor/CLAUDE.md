@@ -251,7 +251,7 @@ Reddit을 걷어내면서 `REDDIT_CLIENT_ID`/`REDDIT_CLIENT_SECRET` 시크릿과
 
 | 에이전트 | 파일 | 역할 |
 |---------|------|------|
-| content-blog-writer | `.claude/agents/content-blog-writer.md` | 일반인용 쉬운 소개글 + SEO (한 글 한 소식, 700~1,100자). 블로그 규칙의 단일 원본. 주제 고르는 기준(대형 발표 우선)·SKIP·사실 고정 규칙 포함 |
+| content-blog-writer | `.claude/agents/content-blog-writer.md` | 일반인용 쉬운 소개글 + SEO (한 글 한 소식, 본문 1,200~1,500자, 고정 섹션 없이 도입+소제목 2~3개+주의+출처). 블로그 규칙의 단일 원본. 말투(~해요체 하나)·리듬·한 사람의 장면·실제 반응 인용 규칙, 주제 고르는 기준(대형 발표 우선)·SKIP·사실 고정 규칙 포함 |
 | content-instagram-writer | `.claude/agents/content-instagram-writer.md` | AI 뉴스 카드뉴스 v3 6장(JSON 스펙). 칩 + 2줄 제목, 본문 3~4장(shot/shelf/bleed), 노랑 강조 1색, 현실 체크 장 필수, `~했다`체 금지 |
 
 ## 참고
