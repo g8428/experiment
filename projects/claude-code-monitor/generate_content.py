@@ -82,7 +82,7 @@ FACT_RULE = """# 이번 작업의 사실 범위
 # 2026-11-30: 2026-11-27에 쓴 GPT-6 단백질 설계 글이 11-30 실행에서 같은 기사(URL 동일)로 다시 뽑혔다.
 # monitor.py의 7일 수집 창은 지나도, latest-top.json에는 다시 올라올 수 있어서 발행 이력과 비교해 거른다.
 # research/content/*-blog.md = 워크플로가 커밋하는 발행 사본, content/blog/*.md = 생성 원본
-PUBLISHED_DIRS = (RESEARCH_CONTENT_DIR, BLOG_DIR)
+PUBLISHED_DIRS = (RESEARCH_CONTENT_DIR, BLOG_DIR)  # 기본값. 실제 사용은 published_posts()가 호출 시점에 다시 읽는다(테스트가 monkeypatch)
 DUPLICATE_SKIP_REASON = "이번 주 새 글감 없음(모두 기존 발행 주제와 중복)"  # 에이전트 SKIP 줄·로그
 DUPLICATE_SKIP_SHORT = "모두 기존 발행 주제와 중복"  # skip 파일 → Slack "이번 주는 글감 없음(…)"
 POST_DATE_RE = re.compile(r"^(\d{4}-\d{2}-\d{2})-")
@@ -145,7 +145,9 @@ def published_posts(dirs=None) -> list[dict]:
     같은 글의 사본(research/content 와 content/blog)은 날짜+제목이 같으므로 한 건으로,
     같은 기사를 쓴 다른 날짜의 글(11-27·11-30 GPT-6)은 같은 주제라 최신 것 한 건으로 합친다(URL은 모두 보존)."""
     posts: dict[tuple[str, str], dict] = {}
-    for d in (dirs if dirs is not None else PUBLISHED_DIRS):
+    # 기본값을 모듈 상수(PUBLISHED_DIRS)에서 읽으면 임포트 시점 경로가 고정돼
+    # RESEARCH_CONTENT_DIR·BLOG_DIR을 바꿔도 반영되지 않는다(2026-12-01 테스트 실패).
+    for d in (dirs if dirs is not None else (RESEARCH_CONTENT_DIR, BLOG_DIR)):
         for path in sorted(Path(d).glob("*.md")):
             m = POST_DATE_RE.match(path.name)
             if not m:
