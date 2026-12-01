@@ -10,6 +10,8 @@ plotly
 # Automation
 requests
 schedule
+pillow          # 인스타 카드뉴스 v3 렌더(cards/render.py)
+feedparser      # AI 뉴스 RSS 수집(news_collect.py)
 
 # AI / Agents
 openai

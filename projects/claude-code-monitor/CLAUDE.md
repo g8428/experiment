@@ -3,12 +3,19 @@
 ## 목적
 
 Claude Code·AI 도구 관련 큰 소식(공식 발표, 새 스킬, 급상승 오픈소스, 커뮤니티 화제)을 매주 월요일 자동으로 모으고,
-그중 하나를 골라 **IT를 잘 모르는 일반인용 쉬운 블로그 소개글**과 인스타 카드뉴스 초안을 만드는 파이프라인.
+그중 하나를 골라 **IT를 잘 모르는 일반인용 쉬운 블로그 소개글**을 만들고, 별도로 AI 뉴스 인스타 카드뉴스(v3, Slack ✅ 승인 후 자동 게시)를 만드는 파이프라인.
 
 왜 지금 구조가 됐는지(2026-10-14 v2 개편 배경, v1이 Remotion 영상 소식을 놓친 원인, v2.1 글감 선별 기준)는 `HANDOVER.md` 참고.
 
-## 현재 상태 (2026-11-30)
+## 현재 상태 (2026-12-01)
 
+- **2026-12-01 인스타 카드뉴스 v3 + 자동 게시 파이프라인을 master에 통합** (사용자 요청 "카드뉴스 변경점은 확인했고 깃허브 반영해줘"):
+  - 문법은 2026-11-30에 사용자가 고른 v3 그대로다 — 풀블리드 사진 + 작은 칩 + 흰 제목 2줄, 본문 3~4장, 노랑 한 색, 대화체 3~4줄, 가짜 게시글 UI·스티커·테이프 없음. 렌더러 `cards/render.py`(Pillow, 브라우저 불필요)가 그린다.
+  - `content-instagram-writer.md`가 v3 JSON 스펙(칩·2줄 제목·shot/shelf/bleed·body_highlight·현실 체크)을 쓴다. `generate_content.py`는 그 JSON을 검증(`cards/schema.py`)하고 규격 위반이면 **1회 교정 요청**, 통과본을 `research/content/{날짜}-instagram.json`(렌더러 입력·커밋)과 `content/instagram/{날짜}-instagram.md`(Slack·검수용)로 남긴다.
+  - 말투 검증: `~했다/…습니다` 보고서체 어미를 문장 끝에서 잡는다(조건형 `였다면`은 통과). 사용자 지적 "클로드 같다" 대응(PR #11의 검증 로직).
+  - 인스타 입력은 블로그가 아니라 `news_collect.py`가 모은 AI 뉴스(`research/ai-news-{날짜}.md`)다. 블로그가 SKIP이어도 인스타는 따로 만든다, 실패해도 research 커밋·Slack 보고는 계속된다.
+  - 게시: `slack_notify.py`가 카드 미리보기 + `ig-run:<run id>` 표식을 남기고, 오너가 ✅를 달면 `ig_publish.py`가 `ig-media` 브랜치에 JPEG를 올린 뒤 Graph API 캐러셀 게시한다.
+  - **워크플로 파일은 이 환경에서 못 넣는다**(GitHub App에 `workflows` 권한 없음). `docs/ig-cards-v3-workflow.patch`에 붙여 넣을 변경을 정리해 두었다 — 사용자가 GitHub 웹에서 반영해야 카드 렌더·미리보기·게시 확인이 돈다.
 - **2026-11-30 중복 주제 제외 필터 추가** (사용자 요청 "제외하는 필터걸어줘"): 11-27에 쓴 GPT-6 단백질 설계 글이 11-30에 같은 기사로 또 생성됐다. `generate_content.py`가 후보를 고르기 전에 이미 발행한 글(`research/content/*-blog.md`, `content/blog/*.md`)의 출처 URL과 `norm_url`로 비교해 같은 소식 후보를 뺀다. URL이 달라도 같은 주제면 피하도록 최근 발행 글 8편(날짜·제목·main 키워드)을 프롬프트에 넣는다. 후보가 전부 걸러지면 `SKIP: 이번 주 새 글감 없음(모두 기존 발행 주제와 중복)`. 테스트 `tests/test_published_dedup.py`. 배경·검증은 HANDOVER.md "2026-11-30".
 - master에서 매주 월요일 돌고 있다(10-19 ~ 11-30 리포트).
 - **2026-11-27 워드프레스 자동 발행 추가** (사용자 요청 "이제 자동으로 수집해서 블로그 글 쓰는 거를 올려봐"):
@@ -43,15 +50,28 @@ Claude Code·AI 도구 관련 큰 소식(공식 발표, 새 스킬, 급상승 �
     → research/claude-code-trends-YYYY-MM-DD.md   (맨 위 "오늘의 핵심 3줄", 수집 실패 표시)
     → research/state/latest-top.json, research/state/claude-code-monitor.json
     → 월요일엔 "주간 키워드 감시 리스트 점검" 섹션 추가
-  generate_content.py   (글감급 후보가 없으면 건너뜀)
+  generate_content.py   (블로그: 글감급 후보가 없으면 건너뜀 / 인스타: AI 뉴스 입력이라 따로 계속)
     → 이미 발행한 글과 출처 URL이 같은 후보는 먼저 제외(norm_url 비교) · 최근 발행 글 8편은 프롬프트에 넣어 같은 주제 회피
     → 후보가 전부 중복이면 SKIP: 이번 주 새 글감 없음(모두 기존 발행 주제와 중복)
     → 규칙: .claude/agents/content-blog-writer.md / content-instagram-writer.md 본문을 그대로 사용
-    → content/blog/YYYY-MM-DD-{slug}.md, content/instagram/YYYY-MM-DD-instagram.md  (커밋 안 함)
-    → 블로그 응답이 `SKIP: 사유`면 파일 없이 content/YYYY-MM-DD-skip.txt만 남기고 인스타 호출 생략
-    → 인스타 호출에는 블로그 초안을 같이 넣어 같은 예시·수치를 쓰게 함
+    → 블로그: content/blog/YYYY-MM-DD-{slug}.md (커밋 안 함) + research/content/YYYY-MM-DD-blog.md (커밋·발행 입력)
+      블로그 응답이 `SKIP: 사유`면 content/YYYY-MM-DD-skip.txt만 남기고 블로그 파일은 안 만든다(인스타는 계속)
+    → 인스타: research/ai-news-*.md(없으면 Claude Code 리서치)를 입력으로 v3 카드 JSON을 받아 검증·1회 교정
+      content/instagram/YYYY-MM-DD-instagram.md(Slack·검수용) + research/content/YYYY-MM-DD-instagram.json(렌더러 입력·커밋)
+  news_collect.py      (continue-on-error, 글감급 후보 유무와 무관)
+    → research/ai-news-YYYY-MM-DD.md : AI 뉴스 RSS 최근 7일, 제목·링크·200자 요약·공식 og:image만
+  cards/render.py      (continue-on-error)
+    → cards/images.py로 그림 수집(공식 og:image → Wikimedia CC → AI) → 1080x1350 JPEG `cards/out/01~06.jpg`(커밋 안 함) + card.json
+    → upload-artifact `ig-cards` (승인 후 게시용, 커밋하지 않음)
   research/ 커밋 (github-actions[bot], master 직접 — 봇 예외 규칙)
   slack_notify.py → #성과보고: 핵심 3줄·릴리스 묶음 한 줄·수집 실패·감시 경고 + 초안은 스레드 (SKIP이면 "이번 주는 글감 없음(사유)")
+    카드 이미지가 있으면 `ig-run:<run id>` 표식 + 스레드에 카드 미리보기·캡션 + "✅ 반응을 달면 인스타에 게시합니다 (오너만 유효)"
+
+(월·화 매시, claude-code-ig-publish.yml — 워크플로 파일은 사용자가 GitHub 웹에서 반영해야 돈다)
+  ig_publish.py --check : 최근 7일 `ig-run:` 메시지에 오너(SLACK_OWNER_USER_ID)의 ✅가 있나?
+    없음/이미 게시 → 조용히 종료
+    있음 → ig-cards 다운로드 → ig-media 브랜치(orphan)에 JPEG 커밋(승인 후에만) → Instagram Graph API 캐러셀 게시
+         → 스레드에 "✅ 인스타 게시 완료: <링크>" (실패 시 "❌ 인스타 게시 실패: …" + 로그 URL)
 
 (Actions 밖) Pickle 예약 액션 `📮 주간 블로그 글 워드프레스 발행` — 월 19:00 / 화 08:00 KST
   scripts/publish_latest.sh → 발행 전용 클론(/workspace/repos/experiment-publish)을 origin/master로 reset
@@ -129,9 +149,13 @@ python projects/claude-code-monitor/publish_wordpress.py
 projects/claude-code-monitor/
   monitor.py           수집·점수·리포트
   config.json          수집 범위·점수·감시 키워드
-  generate_content.py  블로그/인스타 초안 (에이전트 파일을 프롬프트로 사용)
+  generate_content.py  블로그 md + 인스타 카드 v3 JSON (에이전트 파일을 프롬프트로 사용)
+  news_collect.py      AI 뉴스 RSS 수집 → research/ai-news-*.md (인스타 입력)
+  cards/               schema.py(v3 스펙 검증), images.py(공식 og→Wikimedia→AI), render.py(Pillow 렌더), sample-v3.json
+  ig_publish.py        Slack 오너 ✅ 확인 → ig-media 브랜치 → Instagram 캐러셀 게시 / ig_whoami.py: IG_USER_ID 확인 도우미
   publish_wordpress.py 블로그 초안 → 워드프레스 업로드 (중복 방지·dry-run·status 선택)
-  slack_notify.py      Slack 보고
+  slack_notify.py      Slack 보고 (+ 카드 미리보기·`ig-run:` 표식)
+  tests/               python3 -m pytest projects/claude-code-monitor/tests -q
   fixtures/dry_run_sample.json  드라이런용 가짜 응답 (실제 소식 아님)
   fixtures/case*.json           글감 선별 회귀 케이스 ①~⑤ ("__extends__"로 case1을 상속, "__defaults__"로 빈 응답)
   fixtures/fake_blog_*.md       generate_content.py --dry-run --fake-blog 용 가짜 블로그 응답 (SKIP / 정상)
@@ -140,15 +164,19 @@ projects/claude-code-monitor/
 
 research/
   claude-code-trends-YYYY-MM-DD.md     주간 리포트 (2026-10-12 이전 것은 v1 형식)
+  ai-news-YYYY-MM-DD.md               주간 AI 뉴스 (인스타 입력, 제목·링크·요약만)
   content/YYYY-MM-DD-blog.md          그 주 블로그 글 사본 (워크플로가 커밋 → 예약 액션이 이 파일을 발행)
+  content/YYYY-MM-DD-instagram.json   그 주 카드뉴스 v3 스펙 (렌더러 입력, 워크플로가 커밋)
   claude-code-ecosystem-2026-09-27.md  초기 심층 조사
   state/claude-code-monitor.json       중복 제거·스타 이력 상태 (봇이 커밋, 손대지 말 것)
   state/latest-top.json                오늘의 상위 목록
 
 content/  (Actions에서는 커밋 안 하고 Slack 스레드로만 전달)
   blog/YYYY-MM-DD-{slug}.md          생성 원본 (Actions 러너에만 있고 커밋 안 됨)
-  instagram/YYYY-MM-DD-instagram.md
-  YYYY-MM-DD-skip.txt       글감 없음(SKIP) 사유. slack_notify.py가 읽음
+  instagram/YYYY-MM-DD-instagram.md  카드 스펙을 풀어 쓴 검수용 사본
+  YYYY-MM-DD-skip.txt       블로그 글감 없음(SKIP) 사유. slack_notify.py가 읽음
+
+projects/claude-code-monitor/cards/out/   렌더 산출물 01~06.jpg (+ card.json). gitignore — 승인 전 이미지는 커밋하지 않는다
 ```
 
 ## 워드프레스 발행
@@ -175,6 +203,23 @@ content/  (Actions에서는 커밋 안 하고 Slack 스레드로만 전달)
 - **블로그 사이트는 아직 공개 전(coming soon) 상태다**(2026-11-27 기준 `is_coming_soon: true`, `launch_status: unlaunched`). 글은 publish 상태로 올라가지만 방문자에게는 "곧 공개됩니다"가 보인다. 사이트 공개는 사용자 결정이라 손대지 않는다.
 - 블로그 본문은 `markdown` 패키지로 HTML 변환한다(확장: extra·sane_lists·nl2br·toc). `pip install markdown` 필요(requirements.txt에 추가).
 
+## 인스타 카드뉴스 v3 자동 게시
+
+- 주기: 매주 월요일 오전 9시 KST(블로그와 같은 워크플로), `workflow_dispatch`로 수동 실행 가능
+- 단계: `monitor.py` → `news_collect.py` → `generate_content.py`(블로그 + 카드 JSON) → `cards/render.py` → 아티팩트 `ig-cards` → research 커밋 → `slack_notify.py` → (오너 ✅) `ig_publish.py`
+- 컨텐츠(블로그/카드 원본)와 카드 이미지는 master에 커밋하지 않는다. 카드 이미지는 **오너 ✅ 승인 후에만** `ig-media` 브랜치(orphan)에 올린다(Instagram이 공개 URL을 요구하고 레포가 공개라서).
+- `news_collect`·`render`는 `continue-on-error`: 실패해도 블로그·research 커밋·Slack 보고는 진행. 렌더 실패 시 `ig-run:` 표식이 없어 게시 대상이 되지 않는다.
+- 이미지: `cards/images.py`가 공식 발표 `og:image` → Wikimedia(CC·퍼블릭 도메인, 작성자·라이선스 표기) → AI 생성 순으로 모은다. 언론사 기사 사진은 쓰지 않는다. `OPENAI_API_KEY`가 없으면 표지·CTA 배경이 단색이 된다(로컬 확인용).
+- 폰트: Noto Sans KR(OFL) 가변폰트를 `cards/assets/`에 한 번 내려받아 쓴다(`IG_FONT_PATH`로 지정 가능). `cards/out/`·`cards/assets/`는 gitignore.
+- Slack: 웹훅 대신 Bot Token(`chat.postMessage`, `files:write`로 카드 업로드, `reactions:read`로 ✅ 확인, `channels:history`로 표식 메시지 조회).
+- **워크플로 파일 변경(`claude-code-monitor.yml` 카드 렌더 스텝, `claude-code-ig-publish.yml`)은 GitHub App에 `workflows` 권한이 없어 이 작업 환경에서 푸시할 수 없다.** 적용할 패치는 `docs/ig-cards-v3-workflow.patch`에 있다 — 사용자가 GitHub 웹 에디터로 반영하면 카드 렌더·미리보기·게시 확인이 돈다.
+
+```bash
+python projects/claude-code-monitor/cards/render.py projects/claude-code-monitor/cards/sample-v3.json --out /tmp/cards  # 로컬 렌더 확인
+python projects/claude-code-monitor/news_collect.py --check     # 피드 상태 점검
+IG_ACCESS_TOKEN=... python projects/claude-code-monitor/ig_whoami.py   # IG_USER_ID 확인
+```
+
 ## Secrets
 
 이미 쓰는 것 (Settings → Secrets and variables → Actions):
@@ -183,8 +228,13 @@ content/  (Actions에서는 커밋 안 하고 Slack 스레드로만 전달)
 |--------|------|
 | `GITHUB_TOKEN` | Actions 기본 제공. 등록 불필요 |
 | `ANTHROPIC_API_KEY` | 컨텐츠 생성용 |
-| `SLACK_BOT_STAFF1_TOKEN` | `xoxb-...` (slack-staff1 봇), 스코프 `chat:write` |
+| `SLACK_BOT_STAFF1_TOKEN` | `xoxb-...` (slack-staff1 봇). 스코프 `chat:write`, `files:write`(카드 미리보기), `reactions:read`(✅ 확인), `channels:history`(표식 메시지 조회). 비공개 채널이면 `groups:history`도 필요 |
 | `SLACK_CHANNEL_ID` | #성과보고 채널 ID (`C...`). 봇을 채널에 `/invite` 해야 함 |
+| `SLACK_OWNER_USER_ID` | 오너 Slack 멤버 ID (`U...`). 이 사람의 ✅만 승인으로 인정 |
+| `OPENAI_API_KEY` | (선택) 표지·CTA 배경 AI 이미지 생성. 없으면 단색 배경 |
+| `OPENAI_IMAGE_MODEL` | (선택) 기본 `gpt-image-1` |
+| `IG_ACCESS_TOKEN` | Meta 시스템 사용자 토큰 (`instagram_basic`, `instagram_content_publish`, `pages_show_list`, `pages_read_engagement`) |
+| `IG_USER_ID` | 인스타 프로페셔널 계정 ID. `ig_whoami.py`로 확인 |
 | `LANGFUSE_PUBLIC_KEY` / `LANGFUSE_SECRET_KEY` / `LANGFUSE_BASE_URL` | (선택) Langfuse 트레이싱 |
 
 v2 추가 수집원은 모두 공개 API라 **새 시크릿 없이** 동작한다(Hacker News는 Algolia 공개 API, 키 불필요).
@@ -202,7 +252,7 @@ Reddit을 걷어내면서 `REDDIT_CLIENT_ID`/`REDDIT_CLIENT_SECRET` 시크릿과
 | 에이전트 | 파일 | 역할 |
 |---------|------|------|
 | content-blog-writer | `.claude/agents/content-blog-writer.md` | 일반인용 쉬운 소개글 + SEO (한 글 한 소식, 700~1,100자). 블로그 규칙의 단일 원본. 주제 고르는 기준(대형 발표 우선)·SKIP·사실 고정 규칙 포함 |
-| content-instagram-writer | `.claude/agents/content-instagram-writer.md` | 쉬운 말 카드뉴스 5~6장. 블로그 초안과 같은 예시·수치, SKIP 규칙 |
+| content-instagram-writer | `.claude/agents/content-instagram-writer.md` | AI 뉴스 카드뉴스 v3 6장(JSON 스펙). 칩 + 2줄 제목, 본문 3~4장(shot/shelf/bleed), 노랑 강조 1색, 현실 체크 장 필수, `~했다`체 금지 |
 
 ## 참고
 

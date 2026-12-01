@@ -1,0 +1,54 @@
+{
+  "cover": {
+    "chip": "AI TOOLS",
+    "title_lines": ["PDF 넣었더니", "선생님이 생겼어요"],
+    "bg": {"kind": "ai", "prompt": "책상 위에 펼쳐진 교재가 은은하게 빛나는 장면, 글자 없음, 따뜻한 조명"}
+  },
+  "slides": [
+    {
+      "mode": "shot",
+      "kicker": "이게 뭐냐면",
+      "headline": "읽기만 하던 PDF가\n수업을 해줌",
+      "body": "교재 PDF를 넣으면 장면이 움직이고 목소리로 설명해 주는 웹페이지가 나와요. 수식과 그림이 한 단계씩 바뀌고, 장 끝엔 채점되는 연습문제까지 붙어요. 완성본은 서버도 회원가입도 필요 없는 폴더 하나라서, 올려 두고 주소만 공유하면 돼요.",
+      "body_highlight": "주소만 공유",
+      "media": {"kind": "repo_og", "repo": "DozenTwelve/Papermorph"},
+      "source": "출처: Papermorph 공식 예시"
+    },
+    {
+      "mode": "shot",
+      "kicker": "어떻게 시작해요",
+      "headline": "준비물은 PDF 하나",
+      "body": "컴퓨터에 uv, ffmpeg 같은 프로그램을 깔고 명령 한 줄로 Papermorph를 붙여요. 작업 폴더에서 /papermorph를 치면 책 종류를 살펴보고 첫 장을 추천해 줘요. 처음엔 검은 터미널 창 봐야 해서 살짝 쫄리지만요.",
+      "body_highlight": "검은 터미널 창",
+      "media": {"kind": "repo_og", "repo": "DozenTwelve/Papermorph"},
+      "source": "출처: Papermorph 공식 사이트"
+    },
+    {
+      "mode": "shot",
+      "kicker": "어디에 써요",
+      "headline": "설명서도 수업이 됨",
+      "body": "마케터는 제품 설명서나 사내 교육 자료를 짧은 영상 수업으로, 자영업자는 신입 직원 매뉴얼을 따라 하는 영상으로 바꿀 수 있어요. 직장인은 읽기만 하던 보고서를 움직이는 설명 페이지로 만들어 공유하면 되고요.",
+      "body_highlight": "움직이는 설명 페이지",
+      "media": {"kind": "ai", "prompt": "회의실에서 화면을 함께 보는 동료들, 글자 없음"},
+      "source": "출처: Papermorph 공식 예시 · 선형대수 수업 장면"
+    },
+    {
+      "mode": "bleed",
+      "kicker": "현실 체크",
+      "headline": "공짜인데,\n다 공짜는 아님",
+      "body": "프로그램과 낭독 음성은 무료예요. 일부 목소리와 그림만 유료 서비스 키가 필요하고요. 참고로 그림 많은 물리 단원 하나 만들면 모델 사용료가 10~18달러 — 치킨 한 마리 값이에요.",
+      "body_highlight": "10~18달러",
+      "media": {"kind": "ai", "prompt": "늦은 밤 혼자 공부하는 책상, 따뜻한 조명"},
+      "source": "출처: Papermorph README · 그림 많은 물리 단원 기준"
+    }
+  ],
+  "cta": {
+    "kicker": "저장해 두세요",
+    "lines": ["매주 AI 도구", "한 장씩", "정리해요"],
+    "sub": "팔로우하면 매주 한 장씩 올라와요",
+    "foot": "필요할 때 다시 꺼내 보기 좋게 모아 둘게요",
+    "bg": {"kind": "ai", "prompt": "노란 조명 아래 노트와 펜, 글자 없음"}
+  },
+  "caption": "교재 PDF를 넣으면 장면이 움직이고 목소리로 설명해 주는 웹 교재가 나와요. 깃허브에 무료로 공개된 Papermorph인데, 프로그램과 낭독 음성은 무료고 일부 목소리·그림만 유료 키가 필요해요. 그림 많은 물리 단원 하나에 모델 사용료가 10~18달러 들었다고 하니 시작 전에 참고하세요. 출처: https://github.com/DozenTwelve/Papermorph",
+  "hashtags": ["#AI뉴스", "#AI활용", "#Papermorph", "#AI교육", "#업무자동화", "#직장인꿀팁"]
+}

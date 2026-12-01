@@ -19,6 +19,7 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 ROOT = Path(__file__).parent.parent.parent
+CARDS_DIR = Path(__file__).parent / "cards" / "out"
 KST = timezone(timedelta(hours=9))
 MAX_LEN = 39000  # chat.postMessage 본문 상한(40,000자) 여유분
 
@@ -81,9 +82,14 @@ def main() -> int:
     if top.get("watchlist_warnings"):
         lines.append("⚠️ 감시 키워드 반응 있음·리포트 미반영: " + ", ".join(top["watchlist_warnings"]))
     if skip.exists():
-        lines.append(f"이번 주는 글감 없음({skip.read_text(encoding='utf-8').strip()})")
-    else:
-        lines.append(f"블로그: {'스레드 참고' if blog else '없음'} / 인스타: {'스레드 참고' if insta else '없음'}")
+        lines.append(f"이번 주는 블로그 글감 없음({skip.read_text(encoding='utf-8').strip()})")
+    lines.append(f"블로그: {'스레드 참고' if blog else '없음'} / 인스타: {'스레드 참고' if insta else '없음'}")
+    card_images = sorted(p for p in CARDS_DIR.glob("[0-9][0-9].jpg"))
+    if not card_images:
+        card_images = sorted(CARDS_DIR.glob("[0-9][0-9].png"))
+    run_id = os.environ.get("GITHUB_RUN_ID", "")
+    if card_images and run_id:
+        lines.append(f"ig-run:{run_id}")  # ig_publish.py가 읽는 표식 (지우지 말 것)
     lines.append(f"로그: {run_url}")
     summary = "\n".join(lines)
     body = post(token, {"channel": channel, "text": summary})
@@ -101,6 +107,71 @@ def main() -> int:
         )
         if report(reply):
             return 1
+    if card_images and run_id:
+        return post_card_preview(token, channel, thread_ts, card_images)
+    return 0
+
+
+def slack_api(token: str, method: str, **kw) -> dict:
+    import requests
+
+    r = requests.post(f"https://slack.com/api/{method}", headers={"Authorization": f"Bearer {token}"}, timeout=60, **kw)
+    return r.json()
+
+
+def to_jpeg(path: Path) -> bytes:
+    """Slack 미리보기는 JPEG로 줄여 올린다(원본 1080x1350은 6장이면 1MB대)."""
+    from PIL import Image
+    import io
+
+    buf = io.BytesIO()
+    with Image.open(path) as im:
+        im.convert("RGB").save(buf, "JPEG", quality=88, optimize=True)
+    return buf.getvalue()
+
+
+def upload_files(token: str, channel: str, thread_ts: str, cards: list[Path]) -> int:
+    """files.getUploadURLExternal → 업로드 → files.completeUploadExternal (스레드에 한 번에 첨부)."""
+    import requests
+
+    files = []
+    for p in cards:
+        data = to_jpeg(p)
+        body = slack_api(token, "files.getUploadURLExternal", data={"filename": p.stem + ".jpg", "length": len(data)})
+        if not body.get("ok"):
+            print(f"Slack 업로드 URL 실패: {body.get('error')}")
+            return 1
+        up = requests.post(body["upload_url"], data=data, timeout=120)
+        if up.status_code != 200:
+            print(f"Slack 파일 업로드 실패: HTTP {up.status_code}")
+            return 1
+        files.append({"id": body["file_id"], "title": p.stem + ".jpg"})
+    done = slack_api(
+        token, "files.completeUploadExternal",
+        json={"files": files, "channel_id": channel, "thread_ts": thread_ts,
+              "initial_comment": "🖼️ 인스타 카드뉴스 미리보기(4장 이하 표시: 01~06)"},
+    )
+    return report(done)
+
+
+def post_card_preview(token: str, channel: str, thread_ts: str, cards: list[Path]) -> int:
+    """카드 미리보기 + 캡션 + ✅ 안내. 업로드 스코프가 없어 실패해도 워크플로는 실패시키지 않는다."""
+    if upload_files(token, channel, thread_ts, cards):
+        print("카드 미리보기 업로드를 건너뜁니다(봇 스코프 files:write 확인). 게시 자체는 ig-run 표식으로 진행됩니다.")
+        return 0
+    caption = ""
+    for d in (CARDS_DIR, ROOT / "content" / "instagram"):
+        cj = next(iter(sorted(d.glob("*-instagram.json"), reverse=True)), None) if d.exists() else None
+        if cj:
+            try:
+                spec = json.loads(cj.read_text(encoding="utf-8"))
+            except ValueError:
+                continue
+            caption = str(spec.get("caption", "")) + "\n\n" + " ".join(spec.get("hashtags", []))
+            break
+    text = (f"*캡션 미리보기*\n{caption[:2200]}\n\n" if caption else "") + \
+        "✅ 반응을 달면 인스타에 게시합니다 (오너 ✅만 유효)"
+    report(post(token, {"channel": channel, "thread_ts": thread_ts, "text": text}))
     return 0
 
 
