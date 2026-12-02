@@ -15,6 +15,8 @@ Actions가 research/content/{날짜}-blog.md 로 커밋해 둔 글을 받아 그
 - `[이미지 제안: ...]`, `[내부 링크 제안: ...]` 같은 작성자 메모는 발행 시 지운다.
 - `--update-post-id <ID>` : 이미 올라간 글을 고친다(본문 메모 정리 + 이미지 삽입 + 대표 이미지 설정).
 - `--fill-missing-image` : 중복이라 건너뛸 글이 대표 이미지가 없으면 그 글에만 이미지를 채워 넣는다.
+- `--category "AI 활용"` : 카테고리를 지정한다(여러 번 지정 가능). 프론트매터 `categories: [AI 활용]`도 읽는다.
+  사이트에 없는 카테고리는 만들고, 아무것도 없으면 지정하지 않는다(예전처럼 Uncategorized로 올라간다).
 
 실행:
   python projects/claude-code-monitor/publish_wordpress.py                    # 가장 최근 주 글을 공개 발행
@@ -22,6 +24,7 @@ Actions가 research/content/{날짜}-blog.md 로 커밋해 둔 글을 받아 그
   python projects/claude-code-monitor/publish_wordpress.py --file <경로.md>   # 파일 지정 (날짜 제한 없음)
   python projects/claude-code-monitor/publish_wordpress.py --status draft     # 초안으로 (수동용, 기본은 publish)
   python projects/claude-code-monitor/publish_wordpress.py --max-age-days 8   # 최근 8일 글만 대상(기본 8)
+  python projects/claude-code-monitor/publish_wordpress.py --category "AI 활용"
   python projects/claude-code-monitor/publish_wordpress.py --image downloads/blog.png --image-alt "설명"
   python projects/claude-code-monitor/publish_wordpress.py --update-post-id 50 --image downloads/blog.png
   python projects/claude-code-monitor/publish_wordpress.py --image-prompt "flat vector illustration, no text"
@@ -175,7 +178,36 @@ def build_post(path: Path) -> dict:
         tag_text = ", ".join(str(t).strip() for t in tags if str(t).strip())
     date = str(meta.get("date") or "").strip()
     return {"title": title, "slug": slug, "excerpt": excerpt, "tags": tag_text,
+            "categories": as_name_list(meta.get("categories") or meta.get("category")),
             "markdown": body, "meta": meta, "path": path, "date": date}
+
+
+def as_name_list(value) -> list[str]:
+    """프론트매터의 categories(category)를 이름 목록으로. 문자열·목록 둘 다 받는다."""
+    if not value:
+        return []
+    if isinstance(value, str):
+        items = re.split(r"[,/]", value)
+    elif isinstance(value, (list, tuple, set)):
+        items = [str(v) for v in value]
+    else:
+        items = [str(value)]
+    out: list[str] = []
+    for item in items:
+        name = str(item).strip()
+        if name and name not in out:
+            out.append(name)
+    return out
+
+
+def merge_categories(*groups) -> list[str]:
+    """여러 출처(프론트매터, --category)의 카테고리 이름을 순서를 지켜 합친다."""
+    out: list[str] = []
+    for group in groups:
+        for name in as_name_list(group):
+            if name not in out:
+                out.append(name)
+    return out
 
 
 def markdown_to_html(text: str) -> str:
@@ -457,6 +489,56 @@ def find_duplicate(posts: list[dict], post: dict) -> dict | None:
     return None
 
 
+def fetch_categories(token: str, site: str) -> list[dict]:
+    r = request("GET", f"{API}/sites/{site}/categories/", token, params={"number": 100})
+    check_auth_error(r, "카테고리 조회")
+    return r.json().get("categories") or []
+
+
+def create_category(token: str, site: str, name: str) -> dict:
+    """없는 카테고리를 만든다. 만든 뒤의 {ID, name, slug}를 돌려준다."""
+    r = request("POST", f"{API}/sites/{site}/categories/new", token,
+                data={"name": name, "description": ""})
+    check_auth_error(r, f"카테고리 '{name}' 생성")
+    data = r.json() or {}
+    if not data.get("ID"):
+        raise PublishError(f"카테고리 '{name}' 생성 응답에 ID가 없습니다")
+    return data
+
+
+def resolve_category_ids(token: str, site: str, names: list[str], *,
+                         dry_run: bool = False) -> list[tuple[str, str | None]]:
+    """이름 목록을 (이름, 카테고리 ID)로 바꾼다. 사이트에 없으면 만들고, 실패하면 None.
+
+    카테고리 때문에 글이 안 올라가는 일이 없도록, 만들기·조회 실패는 경고만 남기고 넘어간다.
+    """
+    if not names:
+        return []
+    try:
+        existing = fetch_categories(token, site)
+    except PublishError as e:
+        print(f"  (경고) 카테고리 목록을 못 읽어 지정하지 않습니다: {e}")
+        return [(n, None) for n in names]
+    by_name = {str(c.get("name") or "").strip().lower(): c for c in existing}
+    out: list[tuple[str, str | None]] = []
+    for name in names:
+        found = by_name.get(name.lower())
+        if not found:
+            if dry_run:
+                print(f"[dry-run] 카테고리 '{name}' 이(가) 없어 새로 만들 예정 — 만들지 않음")
+                out.append((name, None))
+                continue
+            try:
+                found = create_category(token, site, name)
+                print(f"카테고리 생성: '{name}' (ID {found.get('ID')})")
+            except PublishError as e:
+                print(f"  (경고) 카테고리 '{name}' 을(를) 만들지 못했습니다: {e}")
+                out.append((name, None))
+                continue
+        out.append((name, str(found.get("ID"))))
+    return out
+
+
 def upload(token: str, site: str, post: dict, status: str) -> dict:
     payload = {
         "title": post["title"],
@@ -465,6 +547,9 @@ def upload(token: str, site: str, post: dict, status: str) -> dict:
         "status": status,
         "format": "standard",
     }
+    category_ids = [cid for _, cid in post.get("category_ids") or [] if cid]
+    if category_ids:
+        payload["categories"] = ",".join(category_ids)
     if post["excerpt"]:
         payload["excerpt"] = post["excerpt"]
     if post["tags"]:
@@ -526,7 +611,7 @@ def patch_existing_post(token: str, site: str, post_id: int | str, specs: list[d
     """이미 올라간 글을 읽어 메모를 정리하고 이미지를 넣는다. 본문 글자는 건드리지 않는다."""
     current = fetch_post(token, site, post_id)
     post = {"title": current.get("title") or "", "slug": current.get("slug") or "",
-            "date": str(current.get("date") or "")[:10],
+            "date": str(current.get("date") or "")[:10], "categories": [],
             "html": current.get("content") or "", "path": None, "meta": {}}
     if not post["html"].strip():
         raise PublishError(f"글 {post_id} 본문이 비어 있습니다")
@@ -571,6 +656,8 @@ def main(argv: list[str] | None = None) -> int:
                     help="이미 올라간 글을 수정한다(메모 정리 + 이미지 삽입 + 대표 이미지)")
     ap.add_argument("--fill-missing-image", action="store_true",
                     help="이미 올라간 같은 글이 대표 이미지 없이 있으면 그 글에만 이미지를 채운다")
+    ap.add_argument("--category", action="append", default=[],
+                    help="올릴 글의 카테고리 이름 (여러 번 지정 가능, 없으면 새로 만든다)")
     ap.add_argument("--site", help=f"사이트 (기본 {DEFAULT_SITE})")
     ap.add_argument("--token-file", type=Path, help="토큰 파일 경로 (기본 %s)" % DEFAULT_TOKEN_FILE)
     ap.add_argument("--state-file", type=Path, help="업로드 이력 파일 (기본 %s)" % DEFAULT_STATE_FILE)
@@ -606,6 +693,9 @@ def main(argv: list[str] | None = None) -> int:
         print(f"대상 글: {rel}")
         print(f"제목: {post['title']}")
         print(f"슬러그: {post['slug']}  ·  본문 HTML {len(post['html']):,}자  ·  태그 {post['tags'] or '없음'}")
+        wanted_categories = merge_categories(post.get("categories"), args.category)
+        if wanted_categories:
+            print(f"카테고리: {', '.join(wanted_categories)}")
 
         existing = fetch_existing(token, site)
         dup = find_duplicate(existing, post)
@@ -631,11 +721,16 @@ def main(argv: list[str] | None = None) -> int:
 
         if args.dry_run:
             print(f"[dry-run] 업로드하지 않음 — status={args.status}")
+            resolve_category_ids(token, site, wanted_categories, dry_run=True)
             attach_images(post, token, site, specs, dry_run=True, use_featured=False,
                           image_dir=args.image_dir)
             print(f"[dry-run] 본문 미리보기: {post['html'][:300]}…")
             return 0
 
+        post["category_ids"] = resolve_category_ids(token, site, wanted_categories)
+        if post["category_ids"]:
+            applied = [f"{n}(ID {cid})" if cid else f"{n}(미적용)" for n, cid in post["category_ids"]]
+            print(f"카테고리 적용: {', '.join(applied)}")
         post = attach_images(post, token, site, specs,
                              use_featured=not args.no_featured_image, image_dir=args.image_dir)
         created = upload(token, site, post, args.status)

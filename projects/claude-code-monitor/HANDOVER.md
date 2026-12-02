@@ -404,3 +404,28 @@ GPT Terra: 확인해 보니 실제 공개된 건 GPT-5.6 Terra(2026-07)다. 파�
 **확인 못 한 것**
 - 실제 Anthropic 호출로 새 가이드가 1,200~1,500자·해요체 글을 쓰는지 — 이 환경에 API 키가 없어 프롬프트까지만 확인했다. 다음 정기 실행(월 09:00) 결과가 첫 표본이다.
 - HN 댓글 발췌가 붙은 후보가 실제로 블로그 글감으로 뽑히는지 — 댓글은 후보 3개에만 붙고, 그 주 1위가 대형 발표가 아니면 인용 재료 없이 글이 나간다(가이드대로 반응 문단을 뺀다).
+
+### 2026-12-02 — 블로그 글: AI 회의록 무료 정리(클로바노트·다글로 + 프롬프트) + 발행 스크립트 카테고리 지원
+
+**계기**
+- 사용자가 블로그 글감으로 "월 0원 AI 회의록 자동 정리(클로바노트·다글로 + 프롬프트)"를 골랐다. 11-30 글까지 6개 글이 모두 `Uncategorized`로 올라가 있었고, `publish_wordpress.py`에는 카테고리를 지정하는 인자가 아예 없었다(페이로드에 `categories` 키 없음).
+
+**정한 것 (왜 이렇게)**
+- **글은 `research/content/2026-12-02-blog.md`에 둔다.** 워크플로가 커밋하는 사본과 같은 자리라 `publish_wordpress.py --file`로 그대로 올릴 수 있고, 중복 주제 필터(`generate_content.py`)도 이 경로를 발행 이력으로 읽는다.
+- **카테고리는 이름으로 지정하고, 없으면 만든다.** 프론트매터 `categories: [AI 활용]`와 `--category` 둘 다 받는다. 실제 글 업로드에는 **카테고리 ID**를 넘긴다(WP.com v1.1 `categories`는 ID/슬러그를 받는데, 한글 이름에서 생성되는 슬러그는 퍼센트 인코딩이라 슬러그로 넘기면 매칭이 흔들린다).
+- **카테고리 때문에 발행이 죽지 않게 했다.** 목록 조회·생성 실패는 경고만 남기고 카테고리 없이 올린다(예전 동작과 같아진다). `--dry-run`은 카테고리를 만들지 않고 "만들 예정"만 출력한다.
+- **본문 분량 1,300자 이상 유지.** 가이드 상한(1,500자)에 맞추려 곁가지를 덜어냈고, 최종 발행 본문은 이미지·내부링크 메모를 뺀 약 1,590자다(표·프롬프트 인용 포함). 4개 섹션 요구(전사/요약 분리 이유, 도구 비교, 4칸 프롬프트, 주의점)를 다 담으면서 1,500자 안으로 줄이면 프롬프트나 비교표가 잘려나가서, 사용자가 지정한 "최소 1,300자" 기준을 우선했다.
+
+**바꾼 것**
+- `projects/claude-code-monitor/publish_wordpress.py`: `as_name_list`·`merge_categories`·`fetch_categories`·`create_category`·`resolve_category_ids` 추가, `build_post`가 프론트매터 `categories`를 읽고, `upload()`가 카테고리 ID를 실어 보내고, `--category` 인자 추가.
+- `projects/claude-code-monitor/test_publish_wordpress.py`: 카테고리 테스트 5개 추가(파싱·합치기·기존 재사용/신규 생성·업로드 페이로드).
+- `research/content/2026-12-02-blog.md`: 새 글.
+
+**검증 (2026-12-02)**
+- `python3 -m unittest projects/claude-code-monitor/test_publish_wordpress.py` → **16 OK**(기존 11 + 카테고리 5).
+- `python3 -m pytest projects/claude-code-monitor/tests -q` → **74 passed**.
+- `publish_wordpress.py --file research/content/2026-12-02-blog.md --image ... --dry-run` → 슬러그·중복 없음·카테고리 "AI 활용" 생성 예정·이미지 alt까지 정상 출력.
+- 사실 확인: 클로바노트 개인 무료 300분/월·AI 요약 15회·1회 180분·화자 자동 식별은 Business부터(`clovanote.naver.com/plan-guide`), 다글로 Free 녹음 4시간·파일 4시간·보이스매칭 1명·자동 요약 수동(`daglo.ai/d/ko/pricing`), 무료 챗봇 3종의 텍스트 대화 무료(`chatgpt.com/ko-KR/pricing`, `claude.com/ko/pricing`, Gemini 고객센터).
+
+**남은 것**
+- 정기 워크플로(`generate_content.py`)는 이제 글을 쓰지만 카테고리를 프론트매터에 넣지 않는다. 예약 발행이 새 글을 올릴 때도 `AI 활용`을 붙이려면 `generate_content.py`의 프론트매터 출력 규칙에 `categories`를 추가해야 한다(이번 작업 범위 밖).
