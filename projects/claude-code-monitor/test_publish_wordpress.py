@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import sys
 import unittest
+import unittest.mock
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent))
@@ -124,6 +125,66 @@ class BuildPostTest(unittest.TestCase):
         self.assertEqual(post["slug"], "gpt-6-protein-design")
         self.assertEqual(post["tags"], "GPT6, OpenAI")
         self.assertIn("[이미지 제안:", post["markdown"])
+        self.assertEqual(post["categories"], [])
+
+
+class CategoryTest(unittest.TestCase):
+    def test_as_name_list_accepts_list_string_and_dedupes(self):
+        self.assertEqual(pw.as_name_list(["AI 활용", "업무"]), ["AI 활용", "업무"])
+        self.assertEqual(pw.as_name_list("AI 활용, 업무"), ["AI 활용", "업무"])
+        self.assertEqual(pw.as_name_list("AI 활용" ), ["AI 활용"])
+        self.assertEqual(pw.as_name_list(None), [])
+        self.assertEqual(pw.as_name_list([" AI 활용 ", "AI 활용"]), ["AI 활용"])
+
+    def test_merge_categories_keeps_order_and_drops_duplicates(self):
+        self.assertEqual(pw.merge_categories(["AI 활용"], ["AI 활용", "업무자동화"]),
+                         ["AI 활용", "업무자동화"])
+        self.assertEqual(pw.merge_categories(None, []), [])
+
+    def test_build_post_reads_categories_from_frontmatter(self):
+        tmp = Path("/tmp/pw-test-cat.md")
+        tmp.write_text(SAMPLE.replace("tags: [GPT6, OpenAI]",
+                                      "tags: [GPT6, OpenAI]\ncategories: [AI 활용, 업무자동화]"),
+                       encoding="utf-8")
+        self.assertEqual(pw.build_post(tmp)["categories"], ["AI 활용", "업무자동화"])
+
+    def test_resolve_category_ids_reuses_existing_and_creates_missing(self):
+        created = []
+
+        def fake_fetch(token, site):
+            return [{"ID": 7, "name": "AI 활용", "slug": "ai"}]
+
+        def fake_create(token, site, name):
+            created.append(name)
+            return {"ID": 9, "name": name, "slug": "new"}
+
+        with unittest.mock.patch.object(pw, "fetch_categories", fake_fetch), \
+                unittest.mock.patch.object(pw, "create_category", fake_create):
+            out = pw.resolve_category_ids("t", "s", ["AI 활용", "업무자동화"])
+        self.assertEqual(out, [("AI 활용", "7"), ("업무자동화", "9")])
+        self.assertEqual(created, ["업무자동화"])
+
+    def test_upload_sends_category_ids_and_omits_when_empty(self):
+        sent = []
+
+        class FakeResp:
+            status_code = 200
+            text = ""
+
+            def json(self):
+                return {"ID": 1, "URL": "https://x.test/1"}
+
+        def fake_request(method, url, token, **kwargs):
+            sent.append(kwargs.get("data"))
+            return FakeResp()
+
+        post = {"title": "t", "html": "<p>b</p>", "slug": "s", "excerpt": "",
+                "tags": "", "category_ids": [("AI 활용", "7"), ("업무자동화", None)]}
+        with unittest.mock.patch.object(pw, "request", fake_request):
+            pw.upload("t", "s", post, "publish")
+            pw.upload("t", "s", dict(post, category_ids=[]), "publish")
+        self.assertEqual(sent[0]["categories"], "7")
+        self.assertNotIn("categories", sent[1])
 
 
 class DuplicateTest(unittest.TestCase):
