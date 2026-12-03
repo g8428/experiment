@@ -47,7 +47,7 @@ jobs:
         run: python projects/claude-code-monitor/monitor.py ${{ inputs.watchlist && '--watchlist' || '' }}
 
       - name: 블로그 + 인스타 컨텐츠 생성
-        if: ${{ !inputs.skip_content }}
+        if: false
         env:
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
           # Langfuse 트레이싱 (Secrets 미설정 시 자동으로 꺼짐)
