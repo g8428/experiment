@@ -128,6 +128,29 @@ class BuildPostTest(unittest.TestCase):
         self.assertEqual(post["categories"], [])
 
 
+class TableStyleTest(unittest.TestCase):
+    MD = """| 무료 항목 | 클로바노트 | 다글로 |
+|---|---|---|
+| 월 무료 시간 | 300분 | 녹음 4시간 |
+| 요약 한도 | 월 15회 | 양식 20회 |
+"""
+
+    def test_table_is_wrapped_and_cells_padded(self):
+        html = pw.markdown_to_html(self.MD)
+        self.assertIn('<figure class="wp-block-table"', html)
+        self.assertIn("padding:10px 12px", html)
+        self.assertIn("border-collapse:collapse", html)
+        self.assertEqual(html.count("<figure"), html.count("</figure>"))
+
+    def test_first_cell_of_each_row_keeps_label_nowrap(self):
+        html = pw.markdown_to_html(self.MD)
+        self.assertEqual(html.count("white-space:nowrap;font-weight:600"), 2)  # 본문 두 행
+        self.assertIn("월 무료 시간", html)
+
+    def test_html_without_table_is_untouched(self):
+        self.assertEqual(pw.style_tables("<p>본문</p>"), "<p>본문</p>")
+
+
 class CategoryTest(unittest.TestCase):
     def test_as_name_list_accepts_list_string_and_dedupes(self):
         self.assertEqual(pw.as_name_list(["AI 활용", "업무"]), ["AI 활용", "업무"])

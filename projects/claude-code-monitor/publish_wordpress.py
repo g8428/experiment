@@ -210,12 +210,33 @@ def merge_categories(*groups) -> list[str]:
     return out
 
 
+def style_tables(html: str) -> str:
+    """마크다운 표에 최소한의 서식을 입힌다.
+
+    테마가 맨 `<table>`에 여백·구분선을 거의 주지 않아(셀 padding 1px) 데스크톱에서
+    칸 경계가 사라지고 글자가 붙어 보였다(2026-12-03 사용자 지적). 표는 블록 표
+    모양(`figure.wp-block-table`)으로 감싸고 셀 서식을 인라인으로 넣어, 테마를
+    바꾸지 않고 어느 화면에서도 칸이 나뉘어 보이게 한다.
+    """
+    cell = "padding:10px 12px;border-bottom:1px solid #e6e6e6;vertical-align:top;text-align:left"
+    label = ";white-space:nowrap;font-weight:600;color:#444"
+    html = html.replace("<table>", '<figure class="wp-block-table" style="overflow-x:auto;margin:1.2em 0">'
+                                     '<table style="width:100%;border-collapse:collapse;font-size:0.95em">')
+    html = html.replace("</table>", "</table></figure>")
+    html = re.sub(r"<th>", f'<th style="{cell};background:#f7f7f7;font-weight:600">', html)
+    # 각 행의 첫 칸은 항목명이라 줄바꿈 없이 두어 열 폭을 지킨다
+    html = re.sub(r"<tr>\s*<td>", f'<tr>\n<td style="{cell}{label}">', html)
+    html = re.sub(r"<td>", f'<td style="{cell}">', html)
+    return html
+
+
 def markdown_to_html(text: str) -> str:
     try:
         import markdown  # requirements.txt (Actions 스텝에서는 pip install markdown)
     except ImportError as e:  # pragma: no cover
         raise PublishError("markdown 패키지가 없습니다: pip install markdown") from e
-    return markdown.markdown(text, extensions=["extra", "sane_lists", "nl2br", "toc"])
+    html = markdown.markdown(text, extensions=["extra", "sane_lists", "nl2br", "toc"])
+    return style_tables(html)
 
 
 # ---------------------------------------------------------------- 편집 메모 정리 / 이미지
