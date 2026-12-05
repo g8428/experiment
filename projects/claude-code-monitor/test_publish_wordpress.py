@@ -221,5 +221,85 @@ class DuplicateTest(unittest.TestCase):
         self.assertEqual(pw.find_duplicate(posts, post)["ID"], 3)
 
 
+class ExistingFiguresTest(unittest.TestCase):
+    def test_returns_only_figures_with_img(self):
+        html = ('<figure class="wp-block-table"><table><tr><td>표</td></tr></table></figure>'
+                '<p>문단</p>'
+                '<figure class="wp-block-image"><img src="https://x.test/a.png"/></figure>')
+        figs = pw.existing_figures(html)
+        self.assertEqual(len(figs), 1)
+        self.assertIn("a.png", figs[0])
+
+    def test_empty_when_no_image(self):
+        self.assertEqual(pw.existing_figures("<p>본문</p>"), [])
+        self.assertEqual(pw.existing_figures(""), [])
+
+
+class RewriteBodyTest(unittest.TestCase):
+    MD = """---
+title: "제목"
+slug: rewrite-test
+tags: [a]
+---
+
+첫 문단이에요.
+
+## 소제목
+
+[이미지 제안: 회의실 장면]
+
+둘째 문단이에요.
+"""
+
+    class Args:
+        no_featured_image = True
+        image_dir = None
+
+    def _run(self, *, live_content, live_title="제목", dry_run=False):
+        tmp = Path("/tmp/pw-rewrite.md")
+        tmp.write_text(self.MD, encoding="utf-8")
+        post = pw.build_post(tmp)
+        post["html"] = pw.markdown_to_html(pw.strip_editor_notes(post["markdown"]))
+        sent = []
+
+        def fake_fetch(token, site, post_id):
+            return {"ID": post_id, "title": live_title, "slug": "rewrite-test",
+                    "content": live_content}
+
+        def fake_update(token, site, post_id, payload):
+            sent.append(payload)
+            return {"ID": post_id, "status": "publish", "URL": "https://x.test/p"}
+
+        with unittest.mock.patch.object(pw, "fetch_post", fake_fetch), \
+                unittest.mock.patch.object(pw, "update_post", fake_update), \
+                unittest.mock.patch.object(pw, "upload_media",
+                                           side_effect=AssertionError("이미지를 다시 올리면 안 된다")):
+            out = pw.rewrite_post_body("t", "s", 7, post, [], args=self.Args(), dry_run=dry_run)
+        return out, sent
+
+    def test_sends_content_only_and_reuses_existing_figure(self):
+        live = ('<p>옛 글</p><figure class="wp-block-image"><img src="https://x.test/a.png"/></figure>'
+                '<p>옛 둘째</p>')
+        out, sent = self._run(live_content=live)
+        self.assertEqual(len(sent), 1)
+        self.assertEqual(list(sent[0].keys()), ["content"])  # 제목·요약·태그는 손대지 않는다
+        self.assertIn("https://x.test/a.png", sent[0]["content"])
+        self.assertNotIn("이미지 제안", sent[0]["content"])
+        self.assertIn("첫 문단이에요", sent[0]["content"])
+        self.assertNotIn("옛 글", sent[0]["content"])
+        # 제안 자리(소제목 아래)에 그대로 들어간다
+        self.assertLess(sent[0]["content"].index("소제목"), sent[0]["content"].index("a.png"))
+
+    def test_slot_is_stripped_when_live_post_has_no_image(self):
+        _, sent = self._run(live_content="<p>옛 글</p>")
+        self.assertNotIn("이미지 제안", sent[0]["content"])
+        self.assertNotIn("<figure", sent[0]["content"])
+
+    def test_dry_run_does_not_update(self):
+        out, sent = self._run(live_content="<p>옛 글</p>", dry_run=True)
+        self.assertEqual(sent, [])
+        self.assertEqual(out["ID"], 7)
+
+
 if __name__ == "__main__":
     unittest.main()

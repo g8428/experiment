@@ -194,6 +194,7 @@ projects/claude-code-monitor/cards/out/   렌더 산출물 01~06.jpg (+ card.jso
   python3 projects/claude-code-monitor/publish_wordpress.py --file <경로> --status draft   # 특정 파일을 초안으로
   python3 projects/claude-code-monitor/publish_wordpress.py --image downloads/blog.png --image-alt "설명"   # 대표·본문 이미지
   python3 projects/claude-code-monitor/publish_wordpress.py --update-post-id 50 --image downloads/blog.png  # 이미 올라간 글에 이미지
+  python3 projects/claude-code-monitor/publish_wordpress.py --update-post-id 106 --file research/content/2026-12-02-blog.md  # 올라간 글의 본문 글자만 교체(제목·요약·태그 유지, 본문 그림 재사용)
   ```
 - 이미지(2026-11-27 추가): `--image`는 `/sites/{site}/media/new`로 올려 첫 장을 대표 이미지(`featured_image`)로 걸고 `[이미지 제안: …]` 자리를 치환한다. 여러 번 주면 순서대로. `--image-prompt "<영어 프롬프트>"`는 셸의 `images` 명령으로 먼저 만든다(프롬프트 작성은 부르는 쪽이 한다). `[이미지 제안: …]`·`[내부 링크 제안: …]` 메모는 발행 시 지워진다. 이미 올라간 글은 `--update-post-id`, 대표 이미지만 비어 있는 글은 `--fill-missing-image`. 테스트: `python3 -m unittest projects/claude-code-monitor/test_publish_wordpress.py`.
 - 대상: `research/content/` 우선, 없으면 `content/blog/`에서 날짜가 가장 최근인 글. **최근 8일(`--max-age-days`) 안의 글만** 자동 발행한다(오래된 글이 뒤늦게 올라가지 않게). 날짜가 있는 파일명(`YYYY-MM-DD-*.md`)만 대상.
@@ -251,7 +252,7 @@ Reddit을 걷어내면서 `REDDIT_CLIENT_ID`/`REDDIT_CLIENT_SECRET` 시크릿과
 
 | 에이전트 | 파일 | 역할 |
 |---------|------|------|
-| content-blog-writer | `.claude/agents/content-blog-writer.md` | 일반인용 쉬운 소개글 + SEO (한 글 한 소식, 본문 1,200~1,500자, 고정 섹션 없이 도입+소제목 2~3개+주의+출처). 블로그 규칙의 단일 원본. 말투(~해요체 하나)·리듬·한 사람의 장면·실제 반응 인용 규칙, 주제 고르는 기준(대형 발표 우선)·SKIP·사실 고정 규칙 포함 |
+| content-blog-writer | `.claude/agents/content-blog-writer.md` | 일반인용 쉬운 소개글 + SEO (한 글 한 소식, 본문 1,200~1,500자, 고정 섹션 없이 도입+소제목 2~3개+확인할 것+출처, `자주 묻는 질문`은 기본 없음). 블로그 규칙의 단일 원본. 말투(~해요체 계열에 ~거든요·~더라고요·~편이에요·~죠 섞기)·리듬(3~4문장 문단, 1~2문장 요약체 금지)·AI 소제목 패턴 금지·한 사람의 장면·실제 반응 인용 규칙, 주제 고르는 기준(대형 발표 우선)·SKIP·사실 고정 규칙 포함 |
 | content-instagram-writer | `.claude/agents/content-instagram-writer.md` | AI 뉴스 카드뉴스 v3 6장(JSON 스펙). 칩 + 2줄 제목, 본문 3~4장(shot/shelf/bleed), 노랑 강조 1색, 현실 체크 장 필수, `~했다`체 금지 |
 
 ## 참고
