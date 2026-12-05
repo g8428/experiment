@@ -235,13 +235,39 @@ def style_tables(html: str) -> str:
     return html
 
 
+def style_emphasis(html: str) -> str:
+    """굵게·인용 상자를 실제로 보이게 만든다.
+
+    2026-12-05 추가. 이 테마는 본문 `<strong>`의 font-weight를 400, 본문 p를 300으로
+    리셋한다(실제 계산값 확인). 그래서 가이드대로 쓴 "결론 한 줄"과 문장 속 강조가
+    화면에서는 전부 보통 굵기로 나왔다. 테마를 바꾸지 않고 글 안에서 해결하려고
+    인라인 서식을 넣는다(이 사이트는 인라인 style을 보존한다 — 2026-12-05 확인).
+    - 모든 <strong>에 font-weight:700
+    - 첫 H2 앞의 "굵은 줄 하나짜리 문단"(결론)은 조금 크게
+    - <blockquote>(요약 상자·프롬프트)는 옅은 배경과 왼쪽 선
+    """
+    html = re.sub(r"<strong>", '<strong style="font-weight:700">', html)
+    quote = ('<blockquote style="margin:1.4em 0;padding:14px 18px;background:#fbf8f5;'
+             'border-left:3px solid #e9ded4">')
+    html = html.replace("<blockquote>", quote)
+    head = html.find("<h2")
+    if head > 0:
+        lead = re.compile(r"<p><strong style=\"font-weight:700\">(?P<t>[^<]{20,})</strong></p>")
+        m = lead.search(html[:head])
+        if m:
+            styled = ('<p style="font-size:1.06em;line-height:1.75;margin:1.5em 0">'
+                      f'<strong style="font-weight:700">{m.group("t")}</strong></p>')
+            html = html[:m.start()] + styled + html[m.end():]
+    return html
+
+
 def markdown_to_html(text: str) -> str:
     try:
         import markdown  # requirements.txt (Actions 스텝에서는 pip install markdown)
     except ImportError as e:  # pragma: no cover
         raise PublishError("markdown 패키지가 없습니다: pip install markdown") from e
     html = markdown.markdown(text, extensions=["extra", "sane_lists", "nl2br", "toc"])
-    return style_tables(html)
+    return style_emphasis(style_tables(html))
 
 
 # ---------------------------------------------------------------- 편집 메모 정리 / 이미지
