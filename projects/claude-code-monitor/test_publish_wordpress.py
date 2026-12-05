@@ -151,6 +151,45 @@ class TableStyleTest(unittest.TestCase):
         self.assertEqual(pw.style_tables("<p>본문</p>"), "<p>본문</p>")
 
 
+class EmphasisStyleTest(unittest.TestCase):
+    """테마가 strong을 400으로 리셋해서 가이드의 "결론 한 줄"이 안 보였다(2026-12-05)."""
+
+    MD = """회의가 끝나면 녹음 파일만 남아요.
+
+**클로바노트는 월 300분, 다글로는 녹음 4시간이에요.**
+
+> **한 줄로 먼저 정리하면**
+> · 클로바노트: 300분
+
+## 클로바노트 무료 300분이면 회의 몇 번까지 될까
+
+여기서 먼저 걸리는 건 시간이지 **요약 횟수가 아니에요**.
+"""
+
+    def test_every_strong_is_bold(self):
+        html = pw.markdown_to_html(self.MD)
+        self.assertNotIn("<strong>", html)
+        self.assertEqual(html.count('<strong style="font-weight:700">'), 3)
+
+    def test_conclusion_paragraph_before_first_h2_gets_size(self):
+        html = pw.markdown_to_html(self.MD)
+        self.assertIn('<p style="font-size:1.06em', html)
+        self.assertEqual(html.count('font-size:1.06em'), 1)
+
+    def test_inline_emphasis_in_body_keeps_plain_paragraph(self):
+        html = pw.markdown_to_html(self.MD)
+        tail = html.split("<h2", 1)[1]
+        self.assertNotIn("font-size:1.06em", tail)
+
+    def test_blockquote_gets_box_style(self):
+        html = pw.markdown_to_html(self.MD)
+        self.assertNotIn("<blockquote>", html)
+        self.assertIn("border-left:3px solid", html)
+
+    def test_without_blockquote_or_lead_is_stable(self):
+        self.assertEqual(pw.style_emphasis("<p>본문</p>"), "<p>본문</p>")
+
+
 class CategoryTest(unittest.TestCase):
     def test_as_name_list_accepts_list_string_and_dedupes(self):
         self.assertEqual(pw.as_name_list(["AI 활용", "업무"]), ["AI 활용", "업무"])
