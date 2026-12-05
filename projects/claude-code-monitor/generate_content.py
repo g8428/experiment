@@ -275,7 +275,8 @@ def build_user_prompt(kind: str, top: dict, research: str, today: str, research_
     task = ("블로그 소개글 1편을 써라. 프론트매터의 date는 " + today
             + f", source_report는 {research_path.relative_to(ROOT) if research_path.is_relative_to(ROOT) else research_path}."
             + " 후보에 \"major\": true(대형 발표: 새 제품·새 모델 출시)가 있으면 그중 하나를 고른다."
-            + " 본문은 1,200~1,500자로 쓴다(공백 포함, 프론트매터·출처 목록 제외)."
+            + " 본문은 1,100~1,500자로 쓴다(공백 포함, 프론트매터·표·출처 목록·프롬프트 인용 제외)."
+            + " 글의 축은 비용 비교·기능 비교·무료 한도에서 손해 보는 지점과 꿀팁 중 하나로 잡고, 배경 설명·감정적 서론·같은 말 반복으로 분량을 채우지 않는다."
             + " 후보가 모두 사소하거나 일반인에게 '그래서 뭐?'인 소식이면 글을 쓰지 말고 첫 줄에 `SKIP: <사유 한 줄>`만 출력한다."
             + " 이미 발행한 글과 같은 사건·같은 발표·같은 제품을 다룬 후보는 고르지 않는다. 남은 후보가 모두 그런 중복이면"
             + f" 첫 줄에 `SKIP: {DUPLICATE_SKIP_REASON}`만 출력한다.")
