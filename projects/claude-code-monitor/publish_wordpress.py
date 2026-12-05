@@ -27,7 +27,12 @@ Actions가 research/content/{날짜}-blog.md 로 커밋해 둔 글을 받아 그
   python projects/claude-code-monitor/publish_wordpress.py --category "AI 활용"
   python projects/claude-code-monitor/publish_wordpress.py --image downloads/blog.png --image-alt "설명"
   python projects/claude-code-monitor/publish_wordpress.py --update-post-id 50 --image downloads/blog.png
+  python projects/claude-code-monitor/publish_wordpress.py --update-post-id 106 --file research/content/2026-12-02-blog.md  # 본문 글자만 교체
   python projects/claude-code-monitor/publish_wordpress.py --image-prompt "flat vector illustration, no text"
+
+`--update-post-id`만 주면 이미 올라간 본문에서 메모를 정리하고 이미지를 넣는다(글자는 건드리지 않는다).
+`--file`을 같이 주면 그 마크다운의 본문 글자로 교체한다. 제목·메타 설명·태그·주소는 그대로 두고,
+본문에 이미 있는 그림은 다시 올리지 않고 `[이미지 제안: ...]` 자리에 그대로 다시 쓴다.
 
 토큰: 환경변수 WORDPRESS_ACCESS_TOKEN → 없으면 토큰 파일(WORDPRESS_TOKEN_FILE 또는 기본 경로).
 토큰은 화면에 찍지 않는다(로그·에러 메시지 포함).
@@ -307,6 +312,14 @@ def content_has_image(html: str) -> bool:
     return bool(re.search(r"<img\b", html or "", re.I))
 
 
+FIGURE_BLOCK = re.compile(r"<figure\b[^>]*>.*?</figure>", re.S)
+
+
+def existing_figures(html: str) -> list[str]:
+    """이미 올라간 본문에 들어 있는 그림 블록을 순서대로. 본문 고칠 때 다시 올리지 않고 그대로 쓴다."""
+    return [m.group(0) for m in FIGURE_BLOCK.finditer(html or "") if re.search(r"<img\b", m.group(0), re.I)]
+
+
 def generate_image(prompt: str, out_path: Path) -> Path:
     """셸의 `images` 명령으로 영어 프롬프트에서 이미지를 만든다(API 키 불필요)."""
     exe = shutil.which("images")
@@ -494,7 +507,8 @@ def fetch_existing(token: str, site: str, limit_pages: int = 3) -> list[dict]:
 
 def fetch_post(token: str, site: str, post_id: int | str) -> dict:
     r = request("GET", f"{API}/sites/{site}/posts/{post_id}", token,
-                params={"fields": "ID,title,slug,status,date,URL,content,featured_image"})
+                params={"fields": "ID,title,slug,status,date,URL,content,excerpt,tags,"
+                                  "featured_image"})
     check_auth_error(r, f"글 {post_id} 조회")
     return r.json()
 
@@ -651,6 +665,45 @@ def patch_existing_post(token: str, site: str, post_id: int | str, specs: list[d
     return updated
 
 
+def rewrite_post_body(token: str, site: str, post_id: int | str, post: dict, specs: list[dict], *,
+                      args, dry_run: bool = False) -> dict:
+    """이미 올라간 글의 본문 글자만 마크다운 초안으로 갈아 끼운다(제목·요약·태그·주소는 그대로 둔다).
+
+    2026-12-05 추가. 계기: 사용자가 "문체가 너무 AI 출력 같다"고 해 이미 올라간 글의 글자만
+    다시 썼는데, `--update-post-id`는 본문을 WordPress에서 읽어 오므로 초안 글자로 바꿀 수 없었다.
+    본문에 이미 있는 그림은 다시 올리지 않고 `[이미지 제안: ...]` 자리에 그대로 다시 쓴다
+    (미디어 라이브러리에 같은 그림이 두 번째로 올라가지 않게).
+    """
+    current = fetch_post(token, site, post_id)
+    live_title = str(current.get("title") or "").strip()
+    live_slug = unquote(str(current.get("slug") or "")).strip()
+    slots = len(image_slot_texts(post.get("html", "")))
+    figures = existing_figures(current.get("content") or "")
+    if specs:
+        post = attach_images(post, token, site, specs, dry_run=dry_run,
+                             use_featured=not args.no_featured_image, image_dir=args.image_dir)
+    elif slots:
+        reused = figures[:slots]
+        post["html"] = insert_figures(post.get("html", ""), reused)
+        print(f"이미지: 본문에 있던 그림 {len(reused)}장을 제자리에 다시 씀 — 새로 올리지 않음")
+    else:
+        post["html"] = strip_editor_notes_html(post.get("html", ""))
+    if live_title and post.get("title") and norm(live_title) != norm(post["title"]):
+        print(f"  (참고) 제목은 바꾸지 않습니다 — 글 {post_id} '{live_title}' / 초안 '{post['title']}'")
+    if live_slug and post.get("slug") and live_slug != post["slug"]:
+        print(f"  (참고) 주소(슬러그)도 그대로 둡니다 — '{live_slug}'")
+    print(f"본문 교체: 글 {post_id} · HTML {len(post['html']):,}자 · 본문 그림 {min(slots, len(figures))}장")
+    if dry_run:
+        print(f"[dry-run] 업로드하지 않음 — 글 {post_id}의 본문 글자만 바꿀 예정")
+        return current
+    payload = {"content": post["html"]}
+    if post.get("featured_image") and not args.no_featured_image:
+        payload["featured_image"] = post["featured_image"]
+    updated = update_post(token, site, post_id, payload)
+    print(f"글 수정 완료: ID {post_id} · {updated.get('status')} · {updated.get('URL')}")
+    return updated
+
+
 # ---------------------------------------------------------------- main
 
 def main(argv: list[str] | None = None) -> int:
@@ -694,6 +747,19 @@ def main(argv: list[str] | None = None) -> int:
             for spec in specs:
                 if spec.get("path") and not Path(spec["path"]).exists():
                     raise PublishError(f"이미지 파일이 없습니다: {spec['path']}")
+            if args.file:
+                # 초안 글자로 본문 교체 (제목·요약·태그·주소는 그대로)
+                draft = build_post(args.file)
+                draft["html"] = markdown_to_html(strip_editor_notes(draft["markdown"]))
+                print(f"대상 글: {str(args.file).replace(str(ROOT) + '/', '')} → 글 {args.update_post_id}")
+                updated = rewrite_post_body(token, site, args.update_post_id, draft, specs,
+                                            args=args, dry_run=args.dry_run)
+                if not args.dry_run:
+                    record_upload(state_path(args.state_file), site,
+                                  {"title": updated.get("title"), "slug": updated.get("slug"),
+                                   "path": args.file, "featured_image": updated.get("featured_image")},
+                                  updated, action="rewrite")
+                return 0
             updated = patch_existing_post(token, site, args.update_post_id, specs,
                                           args=args, dry_run=args.dry_run)
             if not args.dry_run:
